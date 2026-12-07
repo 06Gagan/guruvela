@@ -10,10 +10,6 @@ export default function PreferenceGuidesPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'Preference Guides | Guruvela';
-  }, []);
-
-  useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);

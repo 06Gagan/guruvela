@@ -216,14 +216,14 @@ function getPgPool(): pg.Pool | null {
 }
 
 function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = !isPlaceholderValue(process.env.GEMINI_API_KEY)
-    ? process.env.GEMINI_API_KEY!.trim()
-    : !isPlaceholderValue(process.env.VITE_GEMINI_API_KEY)
-      ? process.env.VITE_GEMINI_API_KEY!.trim()
-      : '';
+  const apiKey = [
+    process.env.GEMINI_API_KEY,
+    process.env.API_KEY,
+    process.env.VITE_GEMINI_API_KEY,
+  ].find((k) => k && !isPlaceholderValue(k));
   if (!apiKey) return null;
   return new GoogleGenAI({
-    apiKey,
+    apiKey: apiKey.trim(),
     httpOptions: {
       headers: {
         'User-Agent': 'aistudio-build',
@@ -298,10 +298,8 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      geminiConfigured:
-        !isPlaceholderValue(process.env.GEMINI_API_KEY) ||
-        !isPlaceholderValue(process.env.VITE_GEMINI_API_KEY),
-      databaseConfigured: Boolean(getPgPool()),
+      geminiConfigured: Boolean(getGeminiClient()),
+      databaseConfigured: Boolean(getPgPool() || getSupabaseClient()),
       supabaseStorageConfigured: Boolean(getSupabasePublicBaseUrl()),
     });
   });

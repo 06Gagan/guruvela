@@ -92,7 +92,6 @@ export default function RankPredictorPage() {
   const activeRound = JOSAA_FINAL_ROUND_BY_YEAR[selectedYear] || 6;
 
   useEffect(() => {
-    document.title = 'JoSAA Rank Predictor (2021–2025 Archive) | Guruvela';
     let cancelled = false;
     Promise.all([getJosaaArchiveSummary(), getProbabilityValidation()]).then(
       ([meta, validation]) => {

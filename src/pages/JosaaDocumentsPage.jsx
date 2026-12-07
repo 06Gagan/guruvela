@@ -10,10 +10,6 @@ export default function JosaaDocumentsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'Official JoSAA & CSAB Documents | Guruvela';
-  }, []);
-
-  useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);

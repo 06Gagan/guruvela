@@ -19,10 +19,6 @@ export default function FAQListPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'FAQs & Information Center | Guruvela';
-  }, []);
-
-  useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);

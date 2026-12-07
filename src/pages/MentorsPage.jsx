@@ -14,10 +14,6 @@ export default function MentorsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'Mentors | Guruvela';
-  }, []);
-
-  useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);

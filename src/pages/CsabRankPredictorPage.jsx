@@ -1,5 +1,5 @@
 // src/pages/CsabRankPredictorPage.jsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Download, ChevronDown, AlertCircle, SlidersHorizontal } from 'lucide-react';
 import { getCsabPredictions } from '../lib/dataService';
@@ -37,10 +37,6 @@ export default function CsabRankPredictorPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [searched, setSearched] = useState(false);
-
-  useEffect(() => {
-    document.title = 'CSAB Rank Predictor | Guruvela';
-  }, []);
 
   const performSearch = useCallback(async () => {
     if (!String(rank || '').trim()) {
