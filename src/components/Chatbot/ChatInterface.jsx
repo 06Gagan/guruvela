@@ -35,7 +35,7 @@ const UI_TRANSLATIONS = {
     sending: 'Thinking...',
     chooseTopic: 'Quick topics:',
     learnMore: 'Read full guide',
-    collegeSuggestionPrefix: 'Top matching colleges based on your rank and category (2024 Round 6 cutoffs):',
+    collegeSuggestionPrefix: 'Top matching colleges based on your rank and category (2025 Round 6 official JoSAA cutoffs):',
     viewFullListText: 'Open full interactive list in Rank Predictor',
     clarifyMissingInfo: 'Please share both your JEE rank and category (e.g., "Rank 15000 OPEN in JEE Main" or "Rank 2800 OBC-NCL JEE Advanced").',
     noMatches: 'No exact cutoff matches were found for those parameters. Try opening the full Rank Predictor to explore nearby ranks and CSAB special rounds.',
@@ -57,7 +57,7 @@ const UI_TRANSLATIONS = {
     sending: 'Soch raha hai...',
     chooseTopic: 'Quick topics:',
     learnMore: 'Puri guide padhein',
-    collegeSuggestionPrefix: 'Aapke rank aur category ke hisaab se top matching colleges (2024 Round 6):',
+    collegeSuggestionPrefix: 'Aapke rank aur category ke hisaab se top matching colleges (2025 Round 6 official JoSAA):',
     viewFullListText: 'Rank Predictor par puri list dekhein',
     clarifyMissingInfo: 'Kripya apna JEE rank aur category dono batayein (jaise "Rank 15000 OPEN JEE Main").',
     noMatches: 'Is rank aur category ke liye direct match nahi mila. Nearby ranks aur CSAB options ke liye Rank Predictor open karein.',
@@ -79,7 +79,7 @@ const UI_TRANSLATIONS = {
     sending: 'Alochistondi...',
     chooseTopic: 'Quick topics:',
     learnMore: 'Full guide chadavandi',
-    collegeSuggestionPrefix: 'Mee rank mariyu category ki tagga top matching colleges (2024 Round 6):',
+    collegeSuggestionPrefix: 'Mee rank mariyu category ki tagga top matching colleges (2025 Round 6 official JoSAA):',
     viewFullListText: 'Rank Predictor lo full list chudandi',
     clarifyMissingInfo: 'Dayachesi mee JEE rank mariyu category rendunu cheppandi (udaharana: "Rank 15000 OPEN JEE Main").',
     noMatches: 'Ee rank ki exact matches dorakaledu. Full Rank Predictor lo CSAB mariyu nearby options check cheyandi.',
@@ -203,14 +203,26 @@ export default function ChatInterface({ compact = false }) {
 
       if (matchedTopic) {
         const fixed = await getFixedTopicResponse(matchedTopic.topicId, language);
-        botReply = {
-          id: `b-${Date.now()}`,
-          type: 'bot',
-          content: fixed?.answer_text || uiText.greeting,
-          relatedContent: fixed?.related_content_slug || null,
-          predictorLink: null,
-          isError: false,
-        };
+        if (fixed?.answer_text) {
+          botReply = {
+            id: `b-${Date.now()}`,
+            type: 'bot',
+            content: fixed.answer_text,
+            relatedContent: fixed.related_content_slug || null,
+            predictorLink: null,
+            isError: false,
+          };
+        } else {
+          const aiResult = await getGenerativeResponse(text, language, priorHistory);
+          botReply = {
+            id: `b-${Date.now()}`,
+            type: 'bot',
+            content: aiResult.text,
+            relatedContent: null,
+            predictorLink: null,
+            isError: Boolean(aiResult.error),
+          };
+        }
         resetPending();
       } else if (isRankQuery) {
         if (!rank || !category) {

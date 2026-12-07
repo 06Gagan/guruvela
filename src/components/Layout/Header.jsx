@@ -3,11 +3,14 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 
+const MERCHANDISE_URL = 'https://www.capracool.com/campus';
+
 const NAV_ITEMS = [
   { label: 'Predictor', to: '/rank-predictor', matches: ['/rank-predictor', '/csab-predictor'] },
   { label: 'Guides', to: '/faqs', matches: ['/faqs', '/preference-guides', '/how-to-use', '/pages'] },
   { label: 'Documents', to: '/josaa-documents', matches: ['/josaa-documents'] },
   { label: 'Mentors', to: '/mentors', matches: ['/mentors'] },
+  { label: 'Merchandise', href: MERCHANDISE_URL, external: true, matches: ['/merchandise'] },
   { label: 'About', to: '/about-us', matches: ['/about-us'] },
 ];
 
@@ -35,10 +38,23 @@ export default function Header() {
         {/* Zone 2: Clean Single-Line Nav Links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7"
+          className="hidden md:flex items-center gap-6"
         >
           {NAV_ITEMS.map((item) => {
             const active = isItemActive(item);
+            if (item.external) {
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 text-slate-600 border-transparent hover:text-primary"
+                >
+                  {item.label}
+                </a>
+              );
+            }
             return (
               <Link
                 key={item.to}
@@ -82,6 +98,20 @@ export default function Header() {
         >
           {NAV_ITEMS.map((item) => {
             const active = isItemActive(item);
+            if (item.external) {
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-primary"
+                >
+                  {item.label}
+                </a>
+              );
+            }
             return (
               <Link
                 key={item.to}

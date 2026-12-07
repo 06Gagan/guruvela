@@ -2,21 +2,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ChevronDown,
   ChevronRight,
-  GraduationCap,
   FileText,
   BookOpen,
   ExternalLink,
+  Database,
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { getFaqArticles } from '../lib/dataService';
-import { FALLBACK_FAQ_ACCORDIONS, FALLBACK_DOCUMENTS } from '../data/counselingData';
+import { getFaqArticles, getDocumentsList } from '../lib/dataService';
 
 export default function FAQListPage() {
   const { language } = useLanguage();
   const [articles, setArticles] = useState([]);
-  const [openFaqId, setOpenFaqId] = useState('faq-josaa-vs-csab');
+  const [documents, setDocuments] = useState([]);
+  const [configured, setConfigured] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     document.title = 'FAQs & Information Center | Guruvela';
@@ -25,18 +25,23 @@ export default function FAQListPage() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const data = await getFaqArticles(language);
-      if (active) setArticles(data || []);
+      setLoading(true);
+      const [faqRes, docRes] = await Promise.all([
+        getFaqArticles(language),
+        getDocumentsList(),
+      ]);
+      if (active) {
+        setArticles(faqRes.items || []);
+        setDocuments(docRes.items || []);
+        setConfigured(faqRes.configured || docRes.configured);
+        setLoading(false);
+      }
     };
     load();
     return () => {
       active = false;
     };
   }, [language]);
-
-  const toggleFaq = (id) => {
-    setOpenFaqId((prev) => (prev === id ? null : id));
-  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-12">
@@ -47,8 +52,8 @@ export default function FAQListPage() {
             FAQs &amp; Information Center
           </h1>
           <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
-            Comprehensive guidance and answers for your JoSAA and CSAB admissions journey. Find
-            documents, procedural guides, and clear rules.
+            Verified JoSAA and CSAB knowledge base articles and official certificate formats
+            fetched live from Supabase.
           </p>
         </div>
 
@@ -84,78 +89,54 @@ export default function FAQListPage() {
         </div>
       </div>
 
-      {/* Main 2-column Layout matching guidesection.png */}
+      {/* Main 2-column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left 8 cols: Accordion Groups + Knowledge Base Articles */}
-        <div className="lg:col-span-8 space-y-6">
-          {FALLBACK_FAQ_ACCORDIONS.map((group) => (
-            <section
-              key={group.section}
-              className="bg-white rounded-xl border border-slate-200 p-6 sm:p-7"
-            >
-              <div className="flex items-center gap-2.5 pb-4 mb-2 border-b border-slate-100">
-                {group.section.includes('Document') ? (
-                  <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
-                ) : (
-                  <GraduationCap className="w-5 h-5 text-primary" aria-hidden="true" />
-                )}
-                <h2 className="text-xl font-bold text-primary">{group.section}</h2>
-              </div>
+        {/* Left 8 cols: Supabase Knowledge Base Articles */}
+        <div className="lg:col-span-8">
+          <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 pb-4 mb-3 border-b border-slate-100">
+              <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
+              <h2 className="text-xl font-bold text-primary">Counseling Guides &amp; FAQs</h2>
+            </div>
 
-              <div className="divide-y divide-slate-100">
-                {group.items.map((faq) => {
-                  const isOpen = openFaqId === faq.id;
-                  return (
-                    <div key={faq.id} className="py-4 first:pt-2 last:pb-0">
-                      <button
-                        type="button"
-                        onClick={() => toggleFaq(faq.id)}
-                        aria-expanded={isOpen}
-                        className="w-full flex items-center justify-between gap-4 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-                      >
-                        <span className="text-sm sm:text-base font-semibold text-slate-900 group-hover:text-primary transition-colors">
-                          {faq.question}
-                        </span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
-                            isOpen ? 'rotate-180 text-primary' : ''
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                      {isOpen && (
-                        <p className="mt-3 text-sm text-slate-600 leading-relaxed pr-6">
-                          {faq.answer}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
+            {loading ? (
+              <div className="py-14 text-center">
+                <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
+                <p className="text-sm text-slate-500">Loading knowledge base from Supabase...</p>
               </div>
-            </section>
-          ))}
-
-          {/* Detailed Knowledge Base Articles */}
-          {articles.length > 0 && (
-            <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-7">
-              <div className="flex items-center gap-2.5 pb-4 mb-3 border-b border-slate-100">
-                <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
-                <h2 className="text-xl font-bold text-primary">In-Depth Counseling Articles</h2>
+            ) : !configured ? (
+              <div className="py-12 text-center max-w-md mx-auto">
+                <Database className="w-9 h-9 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+                <h3 className="text-base font-bold text-slate-900 mb-1.5">
+                  Supabase Database Connection Required
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  FAQs and multilingual counseling articles are stored in Supabase&apos;s{' '}
+                  <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
+                    content_pages
+                  </code>{' '}
+                  table. Configure <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
+                  to load live guides.
+                </p>
               </div>
-
+            ) : articles.length === 0 ? (
+              <div className="py-12 text-center text-sm text-slate-500">
+                No published FAQ or guide articles found for the selected language.
+              </div>
+            ) : (
               <ul className="divide-y divide-slate-100">
                 {articles.map((article) => (
                   <li key={`${article.slug}-${article.language}`}>
                     <Link
                       to={`/pages/${article.slug}`}
-                      className="py-3.5 flex items-center justify-between gap-4 group"
+                      className="py-4 flex items-center justify-between gap-4 group"
                     >
                       <div>
-                        <h3 className="text-sm font-semibold text-slate-900 group-hover:text-primary transition-colors">
+                        <h3 className="text-sm sm:text-base font-semibold text-slate-900 group-hover:text-primary transition-colors">
                           {article.title}
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5 capitalize">
-                          {article.page_type || 'Guide'} &middot; Counseling Reference
+                          {article.page_type || 'Guide'} &middot; Verified Counseling Reference
                         </p>
                       </div>
                       <ChevronRight
@@ -166,45 +147,55 @@ export default function FAQListPage() {
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            )}
+          </section>
         </div>
 
-        {/* Right 4 cols: Essential Documents + Step-by-Step Guides CTA */}
+        {/* Right 4 cols: Live Essential Documents + Step-by-Step Guides CTA */}
         <aside className="lg:col-span-4 space-y-6">
           <div className="bg-white rounded-xl border border-slate-200 p-6">
             <h2 className="text-lg font-bold text-slate-900 pb-3 mb-4 border-b border-slate-100">
               Essential Documents
             </h2>
-            <ul className="space-y-4">
-              {FALLBACK_DOCUMENTS.slice(0, 3).map((doc) => (
-                <li key={doc.id}>
-                  <a
-                    href={doc.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-start gap-3 group"
-                  >
-                    <FileText
-                      className="w-4 h-4 text-primary shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-primary group-hover:underline leading-snug">
-                        {doc.title}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {doc.requirement || 'Official JoSAA format'}
-                      </p>
-                    </div>
-                    <ExternalLink
-                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-primary shrink-0 mt-1"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {documents.length > 0 ? (
+              <ul className="space-y-4">
+                {documents.slice(0, 4).map((doc) => (
+                  <li key={doc.id}>
+                    <a
+                      href={doc.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-start gap-3 group"
+                    >
+                      <FileText
+                        className="w-4 h-4 text-primary shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-primary group-hover:underline leading-snug">
+                          {doc.title}
+                        </p>
+                        {doc.description && (
+                          <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
+                            {doc.description}
+                          </p>
+                        )}
+                      </div>
+                      <ExternalLink
+                        className="w-3.5 h-3.5 text-slate-400 group-hover:text-primary shrink-0 mt-1"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-500 leading-relaxed">
+                {configured
+                  ? 'No official documents are currently listed.'
+                  : 'Connect Supabase to view verified JoSAA certificate links.'}
+              </p>
+            )}
             <div className="mt-5 pt-4 border-t border-slate-100">
               <Link
                 to="/josaa-documents"

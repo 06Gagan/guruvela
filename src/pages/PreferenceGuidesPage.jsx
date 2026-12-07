@@ -1,77 +1,33 @@
 // src/pages/PreferenceGuidesPage.jsx
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Compass, Layers, CheckCircle2 } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
-
-const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/K8ZQUXHpJBwKgeTjuP7qfE';
-
-const TRANSLATIONS = {
-  en: {
-    pageTitle: 'Preference Guides',
-    pageDescription:
-      'Access structured preference lists and ordering principles for JoSAA and CSAB choice filling, grounded in historical cutoffs, placement outcomes, and campus ecosystems.',
-    jeeMainTitle: 'JEE Main Preference Dossier (NITs, IIITs & GFTIs)',
-    jeeMainDesc:
-      'Ordered choice-filling blueprints segmented by CRL rank bands (Top 5k, 5k–15k, 15k–35k, 35k–80k+) balancing Home State and Other State quotas.',
-    jeeAdvTitle: 'JEE Advanced Preference Dossier (All 23 IITs)',
-    jeeAdvDesc:
-      'Structured comparison across Old IIT core branches, 2nd-generation IIT tech programs (Hyderabad, Indore, Mandi, Ropar), and dual-degree pathways.',
-    joinCta: 'Access Dossier via Community',
-    note: 'Join our verified WhatsApp community to receive updated 2025–2026 preference sheets and live round alerts.',
-  },
-  'hi-en': {
-    pageTitle: 'Preference Guides',
-    pageDescription:
-      'JoSAA aur CSAB choice filling ke liye curated preference lists aur ordering principles access karein, jo pichhle saalon ke cutoffs aur branch reputation par based hain.',
-    jeeMainTitle: 'JEE Main Preference Dossier (NITs, IIITs & GFTIs)',
-    jeeMainDesc:
-      'CRL rank bands ke hisaab se NITs, IIITs aur GFTIs ka verified preference order — Home State aur Other State quota balance ke saath.',
-    jeeAdvTitle: 'JEE Advanced Preference Dossier (All 23 IITs)',
-    jeeAdvDesc:
-      'Old IITs ke core branches aur 2nd-gen IITs (Hyderabad, Indore, Mandi, Ropar) ke tech branches ka clear comparison.',
-    joinCta: 'WhatsApp Community se Access Karein',
-    note: 'Updated preference sheets aur live counseling alerts ke liye hamari WhatsApp community join karein.',
-  },
-  'te-en': {
-    pageTitle: 'Preference Guides',
-    pageDescription:
-      'JoSAA mariyu CSAB choice filling kosam historical cutoffs mariyu branch value adharanga tayaru chesina preference lists ni access cheyandi.',
-    jeeMainTitle: 'JEE Main Preference Dossier (NITs, IIITs & GFTIs)',
-    jeeMainDesc:
-      'CRL rank ranges prakaram NITs, IIITs mariyu GFTIs choice order — Home State mariyu Other State quotas balance tho.',
-    jeeAdvTitle: 'JEE Advanced Preference Dossier (All 23 IITs)',
-    jeeAdvDesc:
-      'Old IIT core branches vs 2nd-gen IIT (Hyderabad, Indore, Mandi, Ropar) tech programs comparison.',
-    joinCta: 'Community ద్వారా Access Cheyandi',
-    note: 'Updated preference sheets mariyu counseling updates kosam maa WhatsApp community lo join avvandi.',
-  },
-};
-
-const GOLDEN_RULES = [
-  {
-    title: '01. Order strictly by true preference, never by predicted rank',
-    detail:
-      'JoSAA allocates from choice #1 downward. Putting a safe college above a dream college permanently blocks upgrades via Float.',
-  },
-  {
-    title: '02. Build a 3-tier safety matrix (Reach, Target, Safe)',
-    detail:
-      'Include 20% aspirational choices above your rank, 50% target choices around your closing rank, and 30% safe backups well below your rank.',
-  },
-  {
-    title: '03. Verify institute-specific dual-degree & 5-year durations',
-    detail:
-      'Check whether an entry is 4-Year B.Tech or 5-Year Dual Degree / BS-MS before locking—especially across IIT Kharagpur, IIT BHU, and IIIT Gwalior.',
-  },
-];
+import { Compass, Layers, CheckCircle2, ArrowRight, Database } from 'lucide-react';
+import { getPreferenceGuidesList } from '../lib/dataService';
 
 export default function PreferenceGuidesPage() {
-  const { language } = useLanguage();
-  const ui = TRANSLATIONS[language] || TRANSLATIONS.en;
+  const [guides, setGuides] = useState([]);
+  const [configured, setConfigured] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     document.title = 'Preference Guides | Guruvela';
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      const res = await getPreferenceGuidesList();
+      if (active) {
+        setGuides(res.items || []);
+        setConfigured(res.configured);
+        setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -80,10 +36,11 @@ export default function PreferenceGuidesPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-3">
-            {ui.pageTitle}
+            Preference Guides
           </h1>
           <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
-            {ui.pageDescription}
+            Structured JoSAA and CSAB choice-filling frameworks stored in Supabase and calibrated
+            against 5-year official closing ranks.
           </p>
         </div>
 
@@ -119,80 +76,92 @@ export default function PreferenceGuidesPage() {
         </div>
       </div>
 
-      {/* Two Primary Dossier Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-        <article className="bg-white rounded-xl border border-slate-200 p-7 flex flex-col">
-          <div className="w-10 h-10 rounded-lg bg-slate-100 text-primary flex items-center justify-center mb-5">
-            <Compass className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-3">{ui.jeeMainTitle}</h2>
-          <p className="text-sm text-slate-600 leading-relaxed mb-6 flex-1">{ui.jeeMainDesc}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={WHATSAPP_COMMUNITY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary py-2.5 text-xs"
-            >
-              {ui.joinCta}
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
-            <Link to="/rank-predictor" className="btn-outline py-2.5 text-xs">
-              Open JEE Main Predictor
-            </Link>
-          </div>
-        </article>
-
-        <article className="bg-white rounded-xl border border-slate-200 p-7 flex flex-col">
-          <div className="w-10 h-10 rounded-lg bg-slate-100 text-primary flex items-center justify-center mb-5">
-            <Layers className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-3">{ui.jeeAdvTitle}</h2>
-          <p className="text-sm text-slate-600 leading-relaxed mb-6 flex-1">{ui.jeeAdvDesc}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={WHATSAPP_COMMUNITY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary py-2.5 text-xs"
-            >
-              {ui.joinCta}
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
-            <Link
-              to="/rank-predictor?examType=JEE%20Advanced"
-              className="btn-outline py-2.5 text-xs"
-            >
-              Open IIT Predictor
-            </Link>
-          </div>
-        </article>
-      </div>
-
-      {/* Choice Filling Architecture Rules */}
-      <section className="bg-white rounded-xl border border-slate-200 p-7 sm:p-8 mb-8">
-        <h2 className="text-xl font-bold text-slate-900 mb-6">
-          Core Choice-Filling Principles
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {GOLDEN_RULES.map((rule) => (
-            <div key={rule.title} className="space-y-2">
-              <div className="flex items-start gap-2">
-                <CheckCircle2
-                  className="w-4 h-4 text-primary shrink-0 mt-1"
-                  aria-hidden="true"
-                />
-                <h3 className="text-sm font-bold text-slate-900 leading-snug">{rule.title}</h3>
-              </div>
-              <p className="text-sm text-slate-600 leading-relaxed pl-6">{rule.detail}</p>
-            </div>
-          ))}
+      {loading ? (
+        <div className="py-20 text-center bg-white rounded-xl border border-slate-200">
+          <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-slate-500">Loading preference guides from Supabase...</p>
         </div>
-      </section>
+      ) : !configured ? (
+        <div className="py-16 px-6 text-center bg-white rounded-xl border border-slate-200">
+          <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-slate-900 mb-2">
+            Supabase Database Connection Required
+          </h2>
+          <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+            Preference guides are loaded live from the{' '}
+            <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
+              preference_guides
+            </code>{' '}
+            table in Supabase. Add <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
+            to environment secrets to display all published dossiers.
+          </p>
+        </div>
+      ) : guides.length === 0 ? (
+        <div className="py-16 px-6 text-center bg-white rounded-xl border border-slate-200 text-sm text-slate-600">
+          No preference guides are currently published in Supabase.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {guides.map((guide, index) => {
+            const Icon = index % 2 === 0 ? Compass : Layers;
+            const highlights = Array.isArray(guide.highlights) ? guide.highlights : [];
+            const predictorHref =
+              guide.exam_type === 'JEE Advanced'
+                ? '/rank-predictor?examType=JEE%20Advanced'
+                : guide.exam_type === 'CSAB'
+                  ? '/csab-predictor'
+                  : '/rank-predictor';
 
-      <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-5 text-sm text-slate-700">
-        <span className="font-semibold text-primary">Note:</span> {ui.note}
-      </div>
+            return (
+              <article
+                key={guide.id || guide.slug}
+                className="bg-white rounded-xl border border-slate-200 p-7 flex flex-col"
+              >
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-lg bg-slate-100 text-primary flex items-center justify-center">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold text-primary bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-md">
+                    {guide.category || guide.exam_type}
+                  </span>
+                </div>
+
+                <h2 className="text-xl font-bold text-slate-900 mb-2.5">{guide.title}</h2>
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">{guide.summary}</p>
+
+                {highlights.length > 0 && (
+                  <ul className="space-y-2 mb-6 flex-1">
+                    {highlights.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                        <CheckCircle2
+                          className="w-4 h-4 text-primary shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span className="leading-relaxed">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100 mt-auto">
+                  {guide.related_slug && (
+                    <Link
+                      to={`/pages/${guide.related_slug}`}
+                      className="btn-primary py-2.5 px-4 text-xs"
+                    >
+                      Read Full Guide
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
+                  <Link to={predictorHref} className="btn-outline py-2.5 px-4 text-xs">
+                    Open {guide.exam_type === 'CSAB' ? 'CSAB' : guide.exam_type} Predictor
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

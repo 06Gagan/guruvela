@@ -1,34 +1,59 @@
 // src/pages/HowToUsePage.jsx
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  TrendingUp,
-  Map,
-  Bot,
-  Lightbulb,
-  Search,
-  Bookmark,
-  Columns3,
-  Check,
-  MessageSquare,
-} from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { BookOpen, Database, ArrowRight } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getHowToUseContent } from '../lib/dataService';
+
+const LANG_OPTIONS = [
+  { code: 'en', label: 'English' },
+  { code: 'hi-en', label: 'Hinglish' },
+  { code: 'te-en', label: 'Tenglish' },
+];
 
 export default function HowToUsePage() {
+  const { language, changeLanguage } = useLanguage();
+  const [content, setContent] = useState(null);
+  const [configured, setConfigured] = useState(true);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     document.title = 'How to Use Guruvela | Guruvela';
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      const result = await getHowToUseContent(language);
+      if (active) {
+        setContent(result.data || null);
+        setConfigured(result.configured);
+        if (result.data?.title) {
+          document.title = `${result.data.title} | Guruvela`;
+        }
+        setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [language]);
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-12">
       {/* Header + Sub-nav */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
         <div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-3">
-            How to Use Guruvela
+            {content?.title || 'How to Use Guruvela'}
           </h1>
           <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
-            Master your JoSAA and CSAB admissions workflow with our step-by-step guide to rank
-            predictors, preference guides, and AI counseling assistance.
+            Multilingual walkthrough synced directly from Guruvela&apos;s Supabase knowledge base
+            for JoSAA and CSAB counseling.
           </p>
         </div>
 
@@ -64,177 +89,70 @@ export default function HowToUsePage() {
         </div>
       </div>
 
-      <div className="space-y-8">
-        {/* Step 1 + Navy Pro Tip Card matching howtouse.png */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <section className="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="w-7 h-7 rounded-md bg-slate-100 text-primary font-mono text-sm font-bold flex items-center justify-center">
-                1
-              </span>
-              <TrendingUp className="w-5 h-5 text-primary" aria-hidden="true" />
-              <h2 className="text-2xl font-bold text-primary">Rank Predictors</h2>
-            </div>
-            <p className="text-sm text-slate-600 mb-6">
-              Accurately gauge your standing across IITs, NITs, IIITs, and GFTIs with verified
-              cutoff data.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-6 space-y-5">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 mb-1">Enter Your Rank</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Input your JEE Main CRL / Category rank or JEE Advanced rank accurately into the
-                    predictor form.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 mb-1">
-                    Select Category &amp; Quota
-                  </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Filter by OPEN, OBC-NCL, EWS, SC/ST, gender pool, and Home State (HS) vs. Other
-                    State (OS).
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 mb-1">
-                    Review &amp; Export CSV
-                  </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Evaluate High, Medium, and Reach probability bands and export your shortlist for
-                    choice filling.
-                  </p>
-                </div>
-              </div>
-
-              <div className="md:col-span-6">
-                <div className="aspect-[16/10] rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
-                  <img
-                    src="/src/assets/images/editorial_rank_analytics_1796604527203.jpg"
-                    alt="Cutoff trend analysis visual"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <aside className="lg:col-span-4 bg-primary text-white rounded-xl p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <Lightbulb className="w-6 h-6 text-white/90 mb-4" aria-hidden="true" />
-              <h2 className="text-xl font-bold text-white mb-3">Pro Tip</h2>
-              <p className="text-sm text-blue-100 leading-relaxed mb-6">
-                Compare both your JoSAA Round 6 forecast and CSAB Special Round forecast before
-                locking choices. Knowing your backup options prevents panic freezing in Round 1.
-              </p>
-            </div>
-            <Link
-              to="/rank-predictor"
-              className="inline-flex items-center justify-center px-4 py-2.5 bg-white text-primary text-xs font-bold rounded-lg hover:bg-slate-100 transition-colors self-start"
+      {/* Language Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div
+          className="inline-flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200"
+          role="group"
+          aria-label="Guide language"
+        >
+          {LANG_OPTIONS.map((opt) => (
+            <button
+              key={opt.code}
+              type="button"
+              onClick={() => changeLanguage(opt.code)}
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                language === opt.code
+                  ? 'bg-white text-primary shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              Open Rank Predictor
-            </Link>
-          </aside>
+              {opt.label}
+            </button>
+          ))}
         </div>
 
-        {/* Step 2: Preference Guides */}
-        <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="w-7 h-7 rounded-md bg-slate-100 text-primary font-mono text-sm font-bold flex items-center justify-center">
-              2
-            </span>
-            <Map className="w-5 h-5 text-primary" aria-hidden="true" />
-            <h2 className="text-2xl font-bold text-primary">Preference Guides</h2>
+        <Link to="/rank-predictor" className="btn-primary py-2.5 px-4 text-xs">
+          Open Rank Predictor
+          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {/* Live Supabase Markdown Content */}
+      <div className="bg-white rounded-xl border border-slate-200 p-7 sm:p-10">
+        {loading ? (
+          <div className="py-16 text-center">
+            <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-sm text-slate-500">Loading guide from Supabase...</p>
           </div>
-          <p className="text-sm text-slate-600 mb-6">
-            Navigate institutional profiles and build a defensible preference order.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="rounded-lg border border-slate-200 p-5 bg-slate-50/40">
-              <div className="w-9 h-9 rounded-md bg-primary text-white flex items-center justify-center mb-4">
-                <Search className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 mb-1.5">1. Explore Cutoffs</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Inspect closing ranks across IITs, NITs, and IIITs along with Home State advantages.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-5 bg-slate-50/40">
-              <div className="w-9 h-9 rounded-md bg-primary text-white flex items-center justify-center mb-4">
-                <Bookmark className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 mb-1.5">2. Shortlist Tiers</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Group branches into Reach, Target, and Safety tiers using exported CSV workbooks.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-5 bg-slate-50/40">
-              <div className="w-9 h-9 rounded-md bg-primary text-white flex items-center justify-center mb-4">
-                <Columns3 className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 mb-1.5">3. Verify Documents</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Prepare Annexure 7 medical certificates and post-April 1 category certificates early.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Step 3: AI Counseling Assistant */}
-        <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="w-7 h-7 rounded-md bg-slate-100 text-primary font-mono text-sm font-bold flex items-center justify-center">
-                3
-              </span>
-              <Bot className="w-5 h-5 text-primary" aria-hidden="true" />
-              <h2 className="text-2xl font-bold text-primary">AI Counseling Assistant</h2>
-            </div>
-            <p className="text-sm text-slate-600 mb-5">
-              Instant 24/7 guidance on JoSAA rules, documents, and rank queries in English,
-              Hinglish, or Tenglish.
+        ) : !configured ? (
+          <div className="py-14 text-center max-w-lg mx-auto">
+            <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-slate-900 mb-2">
+              Supabase Database Connection Required
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              This page loads its English, Hinglish, and Tenglish walkthrough directly from the{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
+                how_to_use_page_translations
+              </code>{' '}
+              table in Supabase. Configure <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
+              in environment secrets to display live guides.
             </p>
-            <ul className="space-y-2.5 text-sm text-slate-700 mb-6">
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                Type your JEE rank and category for immediate college matches.
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                Clarify Freeze, Float, Slide, and CSAB surrender rules on demand.
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                Switch seamlessly between English, Hinglish, and Tenglish anytime.
-              </li>
-            </ul>
-            <Link to="/" className="btn-outline text-xs py-2.5">
-              <MessageSquare className="w-4 h-4" aria-hidden="true" />
-              Start a Conversation
-            </Link>
           </div>
-
-          <div className="lg:col-span-5">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-900 pb-2 border-b border-slate-200">
-                <Bot className="w-4 h-4 text-primary" aria-hidden="true" />
-                Guruvela Assistant Preview
-              </div>
-              <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs text-slate-700 max-w-[85%]">
-                Hello! Ask me about JoSAA documents, Freeze/Float/Slide, or share your JEE rank.
-              </div>
-              <div className="bg-primary text-white rounded-lg p-3 text-xs ml-auto max-w-[85%]">
-                My JEE Main rank is 15000 OPEN category. What NITs can I target?
-              </div>
-            </div>
+        ) : !content ? (
+          <div className="py-14 text-center max-w-md mx-auto">
+            <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-slate-900 mb-1.5">Guide Not Available Yet</h2>
+            <p className="text-sm text-slate-600">
+              No guide translation entry was found for the selected language in Supabase.
+            </p>
           </div>
-        </section>
+        ) : (
+          <article className="prose prose-slate max-w-none prose-headings:text-primary prose-a:text-primary prose-strong:text-slate-900">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{content.content_markdown}</ReactMarkdown>
+          </article>
+        )}
       </div>
     </div>
   );

@@ -1,10 +1,11 @@
 // src/pages/JosaaDocumentsPage.jsx
 import React, { useState, useEffect } from 'react';
-import { FileText, ExternalLink, AlertCircle } from 'lucide-react';
+import { FileText, ExternalLink, AlertCircle, Database } from 'lucide-react';
 import { getDocumentsList } from '../lib/dataService';
 
 export default function JosaaDocumentsPage() {
   const [documents, setDocuments] = useState([]);
+  const [configured, setConfigured] = useState(true);
   const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
 
@@ -16,9 +17,10 @@ export default function JosaaDocumentsPage() {
     let active = true;
     const load = async () => {
       setLoading(true);
-      const list = await getDocumentsList();
+      const res = await getDocumentsList();
       if (active) {
-        setDocuments(list || []);
+        setDocuments(res.items || []);
+        setConfigured(res.configured);
         setLoading(false);
       }
     };
@@ -83,7 +85,25 @@ export default function JosaaDocumentsPage() {
         {loading ? (
           <div className="py-16 text-center">
             <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-slate-500">Loading document checklist...</p>
+            <p className="text-sm text-slate-500">Loading document checklist from Supabase...</p>
+          </div>
+        ) : !configured ? (
+          <div className="py-16 px-6 text-center max-w-lg mx-auto">
+            <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-slate-900 mb-2">
+              Supabase Database Connection Required
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Official JoSAA certificate links are fetched directly from the{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">document</code>{' '}
+              table in Supabase. Configure{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
+              in environment secrets to load the document directory.
+            </p>
+          </div>
+        ) : filteredDocs.length === 0 ? (
+          <div className="py-14 text-center text-sm text-slate-500">
+            No documents found for the selected category filter.
           </div>
         ) : (
           <div className="overflow-x-auto">

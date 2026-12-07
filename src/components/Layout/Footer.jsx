@@ -31,9 +31,14 @@ export default function Footer() {
           <Link to="/preference-guides" className="hover:text-primary transition-colors">
             Preference Guides
           </Link>
-          <Link to="/merchandise" className="hover:text-primary transition-colors">
+          <a
+            href="https://www.capracool.com/campus"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-primary transition-colors"
+          >
             Merchandise
-          </Link>
+          </a>
           <Link to="/about-us" className="hover:text-primary transition-colors">
             About Us
           </Link>

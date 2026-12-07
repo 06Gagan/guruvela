@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "tailwind:init": "tailwindcss init -p",
-    "test": "node tests/parseCollegeQuery.test.js && node tests/chatbotReset.test.js && node tests/chatbotGemini.test.js && node --test tests/predictionUtils.test.js"
+    "scrape:josaa": "node scripts/scrapeJosaaArchive.mjs",
+    "test": "node tests/parseCollegeQuery.test.js && node tests/chatbotReset.test.js && node tests/chatbotGemini.test.js && node --test tests/predictionUtils.test.js tests/josaaArchive.test.js tests/probabilityEngine.test.js"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
