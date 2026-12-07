@@ -310,19 +310,24 @@ export default function CsabRankPredictorPage() {
               ) : dataSource === 'unconfigured' ? (
                 <div className="py-16 px-6 text-center max-w-md mx-auto">
                   <h3 className="text-base font-bold text-slate-900 mb-1.5">
-                    Supabase Database Connection Required
+                    CSAB Cutoff Data Temporarily Unavailable
                   </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    CSAB Special Round cutoffs are served directly from Supabase&apos;s{' '}
-                    <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-                      csab_college_cutoffs
-                    </code>{' '}
-                    table. Add{' '}
-                    <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-                      DATABASE_URL
-                    </code>{' '}
-                    in environment secrets to run live CSAB predictions.
+                  <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                    We couldn&apos;t load the CSAB Special Round cutoffs right now. Please refresh
+                    the page in a moment or try the JoSAA Rank Predictor.
                   </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => window.location.reload()}
+                      className="btn-outline text-xs py-2"
+                    >
+                      Refresh Page
+                    </button>
+                    <Link to="/rank-predictor" className="btn-primary text-xs py-2">
+                      Open JoSAA Predictor
+                    </Link>
+                  </div>
                 </div>
               ) : filteredResults.length === 0 ? (
                 <div className="py-16 px-6 text-center">

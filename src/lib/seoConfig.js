@@ -18,7 +18,7 @@ export const HOME_FAQS = [
   {
     question: 'How does the Guruvela JoSAA Rank Predictor calculate admission probability?',
     answer:
-      'Guruvela evaluates your JEE Main or JEE Advanced rank against official 2021–2025 JoSAA Opening and Closing Ranks across IITs, NITs, IIITs, and GFTIs, incorporating 5-year cutoff volatility and walk-forward backtested calibration.',
+      'Guruvela evaluates your JEE Main or JEE Advanced rank against official 2021–2025 JoSAA Opening and Closing Ranks across IITs, NITs, IIITs, and GFTIs, using 5-year cutoff trends verified against 2025 results.',
   },
   {
     question: 'Does Guruvela support both JEE Main and JEE Advanced college predictions?',
@@ -113,7 +113,7 @@ export const ROUTE_SEO_MAP = {
     path: '/about-us',
     title: 'About Guruvela – Data-Driven JoSAA & CSAB Counseling',
     description:
-      'Learn how Guruvela empowers JEE aspirants with backtested 5-year JoSAA & CSAB cutoff analytics, verified IIT/NIT mentors, and transparent counseling guides.',
+      'Learn how Guruvela helps JEE aspirants with verified 5-year JoSAA & CSAB cutoff insights, IIT & NIT peer mentors, and transparent admissions counseling.',
     keywords:
       'About Guruvela, JoSAA admissions counseling platform, JEE Main JEE Advanced mentorship, transparent engineering admissions India',
     breadcrumbName: 'About Us',

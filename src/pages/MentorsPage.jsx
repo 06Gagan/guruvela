@@ -1,6 +1,6 @@
 // src/pages/MentorsPage.jsx
 import React, { useState, useEffect } from 'react';
-import { Database } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { getMentorsList } from '../lib/dataService';
 import MentorCard from '../components/Mentors/MentorCard';
 
@@ -95,14 +95,21 @@ export default function MentorsPage() {
         </div>
       ) : !configured ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center max-w-xl mx-auto">
-          <Database className="w-9 h-9 text-slate-300 mx-auto mb-3" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-slate-900 mb-2">Supabase Connection Required</h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Mentors are loaded strictly from your live Supabase <code>mentors</code> table and{' '}
-            <code>profilepic</code> storage bucket. Configure <code>DATABASE_URL</code> (or{' '}
-            <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>) in{' '}
-            <strong>Settings &gt; Secrets</strong> to display verified mentors.
+          <Users className="w-9 h-9 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-slate-900 mb-2">
+            Mentor Profiles Are Temporarily Unavailable
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed mb-5">
+            We couldn&apos;t load our verified IIT, NIT, and IIIT mentor directory right now.
+            Please refresh the page in a moment to try again.
           </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="btn-outline text-xs py-2"
+          >
+            Refresh Page
+          </button>
         </div>
       ) : filteredMentors.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">

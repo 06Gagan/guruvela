@@ -6,7 +6,6 @@ import {
   FileText,
   BookOpen,
   ExternalLink,
-  Database,
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getFaqArticles, getDocumentsList } from '../lib/dataService';
@@ -48,8 +47,7 @@ export default function FAQListPage() {
             FAQs &amp; Information Center
           </h1>
           <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
-            Verified JoSAA and CSAB knowledge base articles and official certificate formats
-            fetched live from Supabase.
+            Verified JoSAA and CSAB counseling articles, FAQs, and official certificate formats.
           </p>
         </div>
 
@@ -98,22 +96,25 @@ export default function FAQListPage() {
             {loading ? (
               <div className="py-14 text-center">
                 <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
-                <p className="text-sm text-slate-500">Loading knowledge base from Supabase...</p>
+                <p className="text-sm text-slate-500">Loading counseling guides and FAQs...</p>
               </div>
             ) : !configured ? (
               <div className="py-12 text-center max-w-md mx-auto">
-                <Database className="w-9 h-9 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+                <BookOpen className="w-9 h-9 text-slate-300 mx-auto mb-3" aria-hidden="true" />
                 <h3 className="text-base font-bold text-slate-900 mb-1.5">
-                  Supabase Database Connection Required
+                  Counseling Guides Temporarily Unavailable
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  FAQs and multilingual counseling articles are stored in Supabase&apos;s{' '}
-                  <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-                    content_pages
-                  </code>{' '}
-                  table. Configure <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
-                  to load live guides.
+                <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                  We couldn&apos;t load our FAQs and counseling guides right now. Please refresh
+                  the page in a moment to try again.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="btn-outline text-xs py-2"
+                >
+                  Refresh Page
+                </button>
               </div>
             ) : articles.length === 0 ? (
               <div className="py-12 text-center text-sm text-slate-500">
@@ -189,7 +190,7 @@ export default function FAQListPage() {
               <p className="text-xs text-slate-500 leading-relaxed">
                 {configured
                   ? 'No official documents are currently listed.'
-                  : 'Connect Supabase to view verified JoSAA certificate links.'}
+                  : 'Official certificate formats are temporarily unavailable. Please try again shortly.'}
               </p>
             )}
             <div className="mt-5 pt-4 border-t border-slate-100">

@@ -32,7 +32,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.js'],
+    files: ['tests/**/*.js', 'api/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,

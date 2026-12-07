@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, Database } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getContentArticle } from '../lib/dataService';
 
@@ -44,21 +44,26 @@ export default function ContentPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
-          <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+          <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
           <h1 className="text-xl font-bold text-slate-900 mb-2">
-            Supabase Database Connection Required
+            Guide Temporarily Unavailable
           </h1>
-          <p className="text-sm text-slate-600 mb-6 max-w-md mx-auto">
-            Counseling articles are loaded directly from Supabase&apos;s{' '}
-            <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-              content_pages
-            </code>{' '}
-            table. Configure <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
-            in secrets to read this guide.
+          <p className="text-sm text-slate-600 mb-6 max-w-md mx-auto leading-relaxed">
+            We couldn&apos;t load this counseling guide right now. Please refresh the page in a
+            moment or browse our other guides.
           </p>
-          <Link to="/faqs" className="btn-primary text-xs">
-            Back to FAQs &amp; Guides
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-outline text-xs py-2"
+            >
+              Refresh Page
+            </button>
+            <Link to="/faqs" className="btn-primary text-xs">
+              Back to FAQs &amp; Guides
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -68,9 +73,10 @@ export default function ContentPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
-          <h1 className="text-2xl font-bold text-slate-900 mb-3">Article Not Found</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mb-3">Guide Not Found</h1>
           <p className="text-sm text-slate-600 mb-6">
-            The requested counseling guide could not be located in Supabase.
+            We couldn&apos;t find the counseling guide you were looking for. Browse our FAQs &amp;
+            Guides to see all available topics.
           </p>
           <Link to="/faqs" className="btn-primary text-xs">
             Back to FAQs &amp; Guides

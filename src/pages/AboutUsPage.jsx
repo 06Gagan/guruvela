@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowRight, Database, Users } from 'lucide-react';
+import { ArrowRight, Users } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
   getStaticPageContent,
@@ -88,31 +88,35 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      {/* Main About Content from Supabase static_page_content */}
+      {/* Main About Content */}
       <section className="bg-white rounded-xl border border-slate-200 p-7 sm:p-10">
         {loading ? (
           <div className="py-16 text-center">
             <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-slate-500">Loading About Us from Supabase...</p>
+            <p className="text-sm text-slate-500">Loading About Guruvela...</p>
           </div>
         ) : !configured ? (
           <div className="py-14 text-center max-w-lg mx-auto">
-            <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+            <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
             <h2 className="text-lg font-bold text-slate-900 mb-2">
-              Supabase Database Connection Required
+              Content Temporarily Unavailable
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              The About Us narrative is served directly from the{' '}
-              <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-                static_page_content
-              </code>{' '}
-              table in Supabase. Add <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
-              in environment secrets to load live institutional content.
+            <p className="text-sm text-slate-600 leading-relaxed mb-5">
+              We&apos;re having trouble loading this section right now. Please refresh the page in
+              a moment or explore our Rank Predictor and Mentors directory.
             </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-outline text-xs py-2"
+            >
+              Refresh Page
+            </button>
           </div>
         ) : !pageData ? (
           <div className="py-12 text-center text-sm text-slate-500">
-            No About Us content entry found in Supabase for the selected language.
+            This section isn&apos;t available in the selected language yet. Try switching to
+            English above.
           </div>
         ) : (
           <article className="prose prose-slate max-w-none prose-headings:text-primary prose-a:text-primary prose-strong:text-slate-900">
@@ -121,7 +125,7 @@ export default function AboutUsPage() {
         )}
       </section>
 
-      {/* Verified Supabase Mentors Preview (Only rendered when real DB records exist) */}
+      {/* Verified Mentors Preview */}
       {mentors.length > 0 && (
         <section>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
@@ -130,7 +134,7 @@ export default function AboutUsPage() {
                 Meet Our Mentors
               </h2>
               <p className="text-sm text-slate-600">
-                Real verified mentors synced live from our Supabase mentor directory.
+                Connect with verified senior students and alumni from IITs, NITs, and IIITs.
               </p>
             </div>
             <Link

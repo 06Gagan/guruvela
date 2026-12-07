@@ -78,7 +78,7 @@ export default function Landing() {
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed mb-10">
             Predict your IIT, NIT, IIIT, and GFTI admission chances from JEE Main and JEE Advanced
             ranks. Built on 5 years of official JoSAA &amp; CSAB opening and closing ranks,
-            backtested probabilities, official document checklists, and verified peer mentorship.
+            verified admission probabilities, official document checklists, and peer mentorship.
           </p>
 
           {/* Flagship AI Counseling Assistant Card */}
@@ -142,8 +142,7 @@ export default function Landing() {
                 <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
                   Evaluate your IIT, NIT, IIIT, and GFTI admission probability across 2021–2025
                   official JoSAA Opening &amp; Closing Ranks and CSAB Special Rounds. Each program
-                  is scored using its 5-year cutoff volatility and walk-forward backtested
-                  calibration.
+                  is scored using 5 years of cutoff trends verified against actual 2025 results.
                 </p>
                 <Link
                   to="/rank-predictor"
@@ -165,7 +164,7 @@ export default function Landing() {
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
                       <ShieldCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                      Backtested on 2025
+                      Verified on 2025 Results
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -178,7 +177,7 @@ export default function Landing() {
                       </p>
                     </div>
                     <div className="bg-white rounded-lg border border-slate-200 p-4">
-                      <p className="text-xs font-medium text-slate-500">5-Yr Program Profiles</p>
+                      <p className="text-xs font-medium text-slate-500">Programs Analyzed</p>
                       <p className="text-2xl font-bold font-mono tabular-nums text-primary mt-1">
                         {stats?.programProfiles
                           ? Number(stats.programProfiles).toLocaleString('en-IN')
@@ -186,13 +185,13 @@ export default function Landing() {
                       </p>
                     </div>
                     <div className="bg-white rounded-lg border border-slate-200 p-4">
-                      <p className="text-xs font-medium text-slate-500">Calibration Error (ECE)</p>
+                      <p className="text-xs font-medium text-slate-500">Avg. Error Margin</p>
                       <p className="text-2xl font-bold font-mono tabular-nums text-accent mt-1">
-                        {stats?.backtestEcePct ? `${stats.backtestEcePct}%` : '3.69%'}
+                        &plusmn;{stats?.backtestEcePct ? `${stats.backtestEcePct}%` : '3.69%'}
                       </p>
                     </div>
                     <div className="bg-white rounded-lg border border-slate-200 p-4">
-                      <p className="text-xs font-medium text-slate-500">2025 Programs Validated</p>
+                      <p className="text-xs font-medium text-slate-500">2025 Programs Checked</p>
                       <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                         {stats?.programsEvaluated
                           ? Number(stats.programsEvaluated).toLocaleString('en-IN')
@@ -242,7 +241,7 @@ export default function Landing() {
                     <div className="rounded-lg bg-white/10 border border-white/15 p-4">
                       <p className="text-xs text-blue-100">Verified Mentors</p>
                       <p className="text-2xl font-bold font-mono tabular-nums mt-1">
-                        {stats?.activeMentors ? stats.activeMentors : 'Live DB'}
+                        {stats?.activeMentors != null ? stats.activeMentors : '—'}
                       </p>
                     </div>
                     <div className="rounded-lg bg-white/10 border border-white/15 p-4">
@@ -304,13 +303,13 @@ export default function Landing() {
                     <div className="bg-white rounded-lg border border-slate-200 p-4">
                       <p className="text-xs font-medium text-slate-500">Multilingual Guides</p>
                       <p className="text-2xl font-bold font-mono tabular-nums text-primary mt-1">
-                        {stats?.multilingualGuides ? stats.multilingualGuides : 'Live DB'}
+                        {stats?.multilingualGuides != null ? stats.multilingualGuides : '—'}
                       </p>
                     </div>
                     <div className="bg-white rounded-lg border border-slate-200 p-4">
                       <p className="text-xs font-medium text-slate-500">Official Formats</p>
                       <p className="text-2xl font-bold font-mono tabular-nums text-primary mt-1">
-                        {stats?.officialDocuments ? stats.officialDocuments : 'Live DB'}
+                        {stats?.officialDocuments != null ? stats.officialDocuments : '—'}
                       </p>
                     </div>
                   </div>

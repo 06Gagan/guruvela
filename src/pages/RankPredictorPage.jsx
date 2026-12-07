@@ -149,7 +149,7 @@ export default function RankPredictorPage() {
         setDataSource(source);
         setVisibleCount(15);
       } catch (err) {
-        setError(err.message || 'Failed to generate predictions.');
+        setError(err.message || "We couldn't generate predictions right now. Please try again.");
         setResults([]);
       } finally {
         setIsLoading(false);
@@ -613,16 +613,17 @@ export default function RankPredictorPage() {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   <span className="text-xs font-bold text-slate-900">
-                    Probability Model Validation ({validationMetrics.train_years} &rarr;{' '}
-                    {validationMetrics.test_year} Backtest)
+                    Prediction Accuracy Check ({validationMetrics.train_years} &rarr;{' '}
+                    {validationMetrics.test_year} Results)
                   </span>
                   <span className="hidden sm:inline text-xs font-mono text-slate-500">
-                    · ECE {validationMetrics.ece_pct}% · Brier {validationMetrics.brier_score} ·{' '}
+                    &middot; Avg. error &plusmn;{validationMetrics.ece_pct}% &middot;{' '}
                     {Number(validationMetrics.programs_evaluated).toLocaleString('en-IN')} programs
+                    checked
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary shrink-0">
-                  {showValidation ? 'Hide' : 'Calibration'}
+                  {showValidation ? 'Hide' : 'Accuracy Details'}
                   {showValidation ? (
                     <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
@@ -634,14 +635,14 @@ export default function RankPredictorPage() {
               {showValidation && (
                 <div className="px-5 pb-5 pt-2 border-t border-slate-100 bg-slate-50/60">
                   <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                    Out-of-sample walk-forward validation trained solely on{' '}
-                    <strong>{validationMetrics.train_years}</strong> official JoSAA cutoffs and
-                    tested against actual <strong>{validationMetrics.test_year}</strong> Round 6
-                    closing ranks across{' '}
+                    To keep your admission chances realistic, we tested predictions built from{' '}
+                    <strong>{validationMetrics.train_years}</strong> official JoSAA cutoffs against
+                    actual <strong>{validationMetrics.test_year}</strong> Round 6 closing ranks
+                    across{' '}
                     <strong>
                       {Number(validationMetrics.predictions_evaluated).toLocaleString('en-IN')}
                     </strong>{' '}
-                    rank evaluations.
+                    rank checks.
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {(validationMetrics.calibration_bands || []).map((band) => (
@@ -709,9 +710,8 @@ export default function RankPredictorPage() {
                 <h2 className="text-xl font-bold text-slate-900">Predicted Institutes</h2>
                 {searched && !error && (
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {dataSource === 'database' || dataSource === 'supabase'
-                      ? `Live Supabase · JoSAA ${selectedYear} Round ${activeRound} + 5-Yr statistical probability.`
-                      : `Official JoSAA ${selectedYear} Round ${activeRound} archive · Click 5-Yr to inspect historical trajectory.`}
+                    Official JoSAA {selectedYear} Round {activeRound} cutoffs with 5-year trend
+                    probability &middot; Click 5-Yr on any row to compare past cutoffs.
                   </p>
                 )}
               </div>
@@ -748,7 +748,7 @@ export default function RankPredictorPage() {
                 <div className="py-20 text-center">
                   <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
                   <p className="text-sm text-slate-500 font-medium">
-                    Evaluating {selectedYear} JoSAA cutoffs &amp; 5-year volatility...
+                    Checking {selectedYear} JoSAA cutoffs and 5-year trends...
                   </p>
                 </div>
               ) : error ? (
@@ -807,11 +807,13 @@ export default function RankPredictorPage() {
                                   </span>
                                 </div>
                                 <p className="text-xs text-slate-600 font-mono tabular-nums mt-1.5">
-                                  {meta ? `${meta.recordCount.toLocaleString('en-IN')} rows` : '—'}
+                                  {meta ? `${meta.recordCount.toLocaleString('en-IN')} cutoffs` : '—'}
                                 </p>
-                                <p className="text-[11px] text-slate-500">
-                                  {meta ? `${meta.instituteCount} institutes` : ''}
-                                </p>
+                                {meta?.instituteCount ? (
+                                  <p className="text-[11px] text-slate-500">
+                                    {meta.instituteCount} institutes
+                                  </p>
+                                ) : null}
                               </div>
                               <a
                                 href={`/api/data/josaa-export?year=${item.year}`}
@@ -827,6 +829,23 @@ export default function RankPredictorPage() {
                       </div>
                     </div>
                   )}
+                </div>
+              ) : dataSource === 'unconfigured' ? (
+                <div className="py-16 px-6 text-center max-w-md mx-auto">
+                  <h3 className="text-base font-bold text-slate-900 mb-1.5">
+                    JoSAA Cutoff Data Temporarily Unavailable
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                    We couldn&apos;t load the JoSAA cutoffs right now. Please refresh the page in a
+                    moment to try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="btn-outline text-xs py-2"
+                  >
+                    Refresh Page
+                  </button>
                 </div>
               ) : filteredResults.length === 0 ? (
                 <div className="py-16 px-6 text-center">

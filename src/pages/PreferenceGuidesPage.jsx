@@ -1,7 +1,7 @@
 // src/pages/PreferenceGuidesPage.jsx
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, Layers, CheckCircle2, ArrowRight, Database } from 'lucide-react';
+import { Compass, Layers, CheckCircle2, ArrowRight } from 'lucide-react';
 import { getPreferenceGuidesList } from '../lib/dataService';
 
 export default function PreferenceGuidesPage() {
@@ -35,8 +35,8 @@ export default function PreferenceGuidesPage() {
             Preference Guides
           </h1>
           <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
-            Structured JoSAA and CSAB choice-filling frameworks stored in Supabase and calibrated
-            against 5-year official closing ranks.
+            Structured JoSAA and CSAB choice-filling frameworks built on 5 years of official
+            closing ranks.
           </p>
         </div>
 
@@ -75,26 +75,34 @@ export default function PreferenceGuidesPage() {
       {loading ? (
         <div className="py-20 text-center bg-white rounded-xl border border-slate-200">
           <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-slate-500">Loading preference guides from Supabase...</p>
+          <p className="text-sm text-slate-500">Loading preference guides...</p>
         </div>
       ) : !configured ? (
         <div className="py-16 px-6 text-center bg-white rounded-xl border border-slate-200">
-          <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+          <Compass className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
           <h2 className="text-lg font-bold text-slate-900 mb-2">
-            Supabase Database Connection Required
+            Preference Guides Temporarily Unavailable
           </h2>
-          <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-            Preference guides are loaded live from the{' '}
-            <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-              preference_guides
-            </code>{' '}
-            table in Supabase. Add <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
-            to environment secrets to display all published dossiers.
+          <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed mb-5">
+            We couldn&apos;t load the choice-filling guides right now. Please refresh the page in
+            a moment or jump directly into the Rank Predictor.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-outline text-xs py-2"
+            >
+              Refresh Page
+            </button>
+            <Link to="/rank-predictor" className="btn-primary text-xs py-2">
+              Open Rank Predictor
+            </Link>
+          </div>
         </div>
       ) : guides.length === 0 ? (
         <div className="py-16 px-6 text-center bg-white rounded-xl border border-slate-200 text-sm text-slate-600">
-          No preference guides are currently published in Supabase.
+          Preference guides are currently being updated and will appear here shortly.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

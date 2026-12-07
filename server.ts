@@ -315,9 +315,10 @@ async function startServer() {
 
       const ai = getGeminiClient();
       if (!ai) {
+        console.warn('GEMINI_API_KEY is not configured on the server.');
         res.status(503).json({
           error:
-            'Gemini API key is not configured on the server. Please select or add your GEMINI_API_KEY in Settings > Secrets.',
+            'Guruvela AI chat is temporarily unavailable right now. You can still use the Quick Topics above or enter your JEE rank and category for instant college matches.',
           code: 'API_KEY_MISSING',
         });
         return;

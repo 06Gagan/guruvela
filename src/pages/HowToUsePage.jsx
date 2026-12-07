@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { BookOpen, Database, ArrowRight } from 'lucide-react';
+import { BookOpen, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getHowToUseContent } from '../lib/dataService';
 
@@ -52,8 +52,8 @@ export default function HowToUsePage() {
             {content?.title || 'How to Use Guruvela'}
           </h1>
           <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
-            Multilingual walkthrough synced directly from Guruvela&apos;s Supabase knowledge base
-            for JoSAA and CSAB counseling.
+            Step-by-step multilingual walkthrough for JoSAA and CSAB admissions counseling on
+            Guruvela.
           </p>
         </div>
 
@@ -118,34 +118,38 @@ export default function HowToUsePage() {
         </Link>
       </div>
 
-      {/* Live Supabase Markdown Content */}
+      {/* Guide Content */}
       <div className="bg-white rounded-xl border border-slate-200 p-7 sm:p-10">
         {loading ? (
           <div className="py-16 text-center">
             <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-slate-500">Loading guide from Supabase...</p>
+            <p className="text-sm text-slate-500">Loading step-by-step guide...</p>
           </div>
         ) : !configured ? (
           <div className="py-14 text-center max-w-lg mx-auto">
-            <Database className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
+            <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
             <h2 className="text-lg font-bold text-slate-900 mb-2">
-              Supabase Database Connection Required
+              Walkthrough Temporarily Unavailable
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              This page loads its English, Hinglish, and Tenglish walkthrough directly from the{' '}
-              <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-                how_to_use_page_translations
-              </code>{' '}
-              table in Supabase. Configure <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DATABASE_URL</code>{' '}
-              in environment secrets to display live guides.
+            <p className="text-sm text-slate-600 leading-relaxed mb-5">
+              We couldn&apos;t load the step-by-step guide right now. Please refresh the page in a
+              moment to try again.
             </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-outline text-xs py-2"
+            >
+              Refresh Page
+            </button>
           </div>
         ) : !content ? (
           <div className="py-14 text-center max-w-md mx-auto">
             <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" aria-hidden="true" />
             <h2 className="text-lg font-bold text-slate-900 mb-1.5">Guide Not Available Yet</h2>
             <p className="text-sm text-slate-600">
-              No guide translation entry was found for the selected language in Supabase.
+              This walkthrough isn&apos;t available in the selected language yet. Please switch to
+              English above.
             </p>
           </div>
         ) : (
