@@ -1,145 +1,135 @@
 // src/pages/JosaaDocumentsPage.jsx
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
-import { useLanguage } from '../contexts/LanguageContext';
+import { FileText, ExternalLink, AlertCircle } from 'lucide-react';
+import { getDocumentsList } from '../lib/dataService';
 
 export default function JosaaDocumentsPage() {
   const [documents, setDocuments] = useState([]);
+  const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const { language } = useLanguage();
-
-  const pageTranslations = {
-    en: {
-      title: "JoSAA Official Documents",
-      description: "Important official documents related to JoSAA counseling.",
-      disclaimer: "Please note: All formats and documents listed here are sourced from the official JoSAA website and are provided for informational purposes only. Always refer to the latest official JoSAA portal for the most current and authoritative versions.",
-      docNameHeader: "Document Title",
-      descriptionHeader: "Description",
-      linkHeaderText: "View/Download",
-      noDocuments: "No JoSAA documents are currently listed. Please check back later.",
-      errorLoading: "Could not load JoSAA documents at this time. Please try again later."
-    },
-    'hi-en': {
-      title: "JoSAA ke Official Documents",
-      description: "JoSAA counselling se jude zaroori official documents.",
-      disclaimer: "Kripya dhyaan dein: Yahan di gayi sabhi formats aur documents official JoSAA website se li gayi hain aur केवल सूचना ke liye hain. Hamesha sabse current aur authoritative versions ke liye official JoSAA portal check karein.",
-      docNameHeader: "Document ka Naam",
-      descriptionHeader: "Vivaran",
-      linkHeaderText: "Dekhein/Download Karein",
-      noDocuments: "Abhi koi JoSAA documents list mein nahi hain. Kripya baad mein check karein.",
-      errorLoading: "Abhi JoSAA documents load nahi ho pa rahe hain. Kripya thodi der baad try karein."
-    },
-    'te-en': {
-      title: "JoSAA Official Documents",
-      description: "JoSAA counselling ki sambandhinchina mukhyamaina official documents.",
-      disclaimer: "Dayachesi gamaninchandi: Ikkada suchinchabadina anni formatlu mariyu documentlu official JoSAA website nundi grahinchabadinavi mariyu kevalam samacharam koraku matrame ivvabadinavi. Ati venta update ayina mariyu adhikarikamaina versionla koraku official JoSAA portal nu chudandi.",
-      docNameHeader: "Document Peru",
-      descriptionHeader: "Vivaraṇa",
-      linkHeaderText: "Chudu/Download Cheyi",
-      noDocuments: "Prastutaniki JoSAA documents emi levu. Dayachesi tarvata chudandi.",
-      errorLoading: "Prastutam JoSAA documents load avvatledu. Dayachesi konchem samayam tarvata prayatninchandi."
-    }
-  };
-
-  const uiText = pageTranslations[language] || pageTranslations.en;
 
   useEffect(() => {
-    const fetchDocuments = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const { data, error: supabaseError } = await supabase
-          .from('document')
-          .select('id, title, description, link')
-          .eq('category', 'JoSAA')
-          .order('title', { ascending: true });
+    document.title = 'Official JoSAA & CSAB Documents | Guruvela';
+  }, []);
 
-        if (supabaseError) throw supabaseError;
-        setDocuments(data || []);
-      } catch (err) {
-        console.error('Error fetching JoSAA documents:', err);
-        setError(uiText.errorLoading);
-      } finally {
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      const list = await getDocumentsList();
+      if (active) {
+        setDocuments(list || []);
         setLoading(false);
       }
     };
-    fetchDocuments();
-  }, [language, uiText.errorLoading]);
+    load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filteredDocs = documents.filter((doc) => {
+    if (filter === 'All') return true;
+    return (doc.category || 'JoSAA').toLowerCase() === filter.toLowerCase();
+  });
 
   return (
-    <div className="container mx-auto px-2 sm:px-4 py-8">
-      <div className="flex justify-start mb-6">
-        <Link to="/" className="btn-primary">Back to Home</Link>
-      </div>
-      <div className="text-center mb-8">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-3">{uiText.title}</h1>
-        <p className="text-md sm:text-lg text-gray-600">{uiText.description}</p>
-      </div>
-
-      <div className="max-w-4xl mx-auto mb-8 p-4 bg-yellow-50 border border-yellow-300 text-yellow-700 rounded-md text-sm">
-        <p>{uiText.disclaimer}</p>
-      </div>
-
-      {loading && (
-        <div className="flex justify-center items-center min-h-[200px]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-12">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+        <div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-3">
+            Official Counseling Documents
+          </h1>
+          <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
+            Verified certificate formats and official business rules required during JoSAA and CSAB
+            online reporting and physical institute verification.
+          </p>
         </div>
-      )}
 
-      {error && !loading && (
-        <div className="card text-center p-6 bg-red-50 border-red-200">
-          <p className="text-red-600 font-semibold">{error}</p>
+        <div
+          className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg self-start"
+          role="group"
+          aria-label="Filter documents by authority"
+        >
+          {['All', 'JoSAA', 'CSAB'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setFilter(tab)}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                filter === tab
+                  ? 'bg-white text-primary shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
 
-      {!loading && !error && documents.length === 0 && (
-        <div className="card text-center p-8">
-          <p className="text-gray-600 text-lg">{uiText.noDocuments}</p>
-        </div>
-      )}
+      {/* Advisory Notice */}
+      <div className="mb-8 p-4 sm:p-5 bg-amber-50/70 border border-amber-200 rounded-xl flex items-start gap-3 text-sm text-amber-900">
+        <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="leading-relaxed">
+          All certificate annexures listed below follow the official JoSAA and CSAB portal formats.
+          Ensure OBC-NCL and GEN-EWS certificates are issued on or after <strong>April 1</strong>{' '}
+          of the admission year.
+        </p>
+      </div>
 
-      {!loading && !error && documents.length > 0 && (
-        <div className="max-w-4xl mx-auto bg-white shadow-xl rounded-lg overflow-hidden">
+      {/* Table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        {loading ? (
+          <div className="py-16 text-center">
+            <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-sm text-slate-500">Loading document checklist...</p>
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{uiText.docNameHeader}</th>
-                  {/* Description header is only for sm screens and up */}
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden sm:table-cell">{uiText.descriptionHeader}</th>
-                  <th scope="col" className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Link</th>
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                  <th className="px-6 py-3.5">Document Title</th>
+                  <th className="px-6 py-3.5 hidden md:table-cell">Verification Details</th>
+                  <th className="px-6 py-3.5 text-right">Official Format</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {documents.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-gray-50 transition-colors duration-150">
-                    {/* Cell for Title and Mobile Description */}
-                    <td className="px-4 py-4 whitespace-normal text-sm font-medium text-gray-900">
-                      {doc.title}
-                      {/* Description for mobile (xs screens), shown only if it exists */}
-                      {doc.description && (
-                        <p className="mt-1 text-xs text-gray-500 block sm:hidden">
-                          {doc.description}
-                        </p>
-                      )}
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {filteredDocs.map((doc) => (
+                  <tr key={doc.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-6 py-4 align-top">
+                      <div className="flex items-start gap-3">
+                        <FileText
+                          className="w-4 h-4 text-primary shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <div className="font-semibold text-slate-900">{doc.title}</div>
+                          <div className="text-xs text-slate-500 mt-0.5">
+                            {doc.category || 'JoSAA'}
+                            {doc.requirement ? ` · ${doc.requirement}` : ''}
+                          </div>
+                          {doc.description && (
+                            <p className="text-xs text-slate-600 mt-1.5 md:hidden leading-relaxed">
+                              {doc.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
-                    {/* Description cell for sm screens and up */}
-                    <td className="px-4 py-4 whitespace-normal text-sm text-gray-600 hidden sm:table-cell">
-                      {doc.description || ''}
+                    <td className="px-6 py-4 text-slate-600 hidden md:table-cell leading-relaxed max-w-md">
+                      {doc.description}
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap text-sm text-center">
+                    <td className="px-6 py-4 text-right whitespace-nowrap align-top">
                       <a
                         href={doc.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-primary py-1.5 px-3 text-xs inline-flex items-center" 
+                        className="btn-outline py-2 px-3.5 text-xs"
                       >
-                        {uiText.linkHeaderText}
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 ml-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
+                        View Format
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       </a>
                     </td>
                   </tr>
@@ -147,8 +137,8 @@ export default function JosaaDocumentsPage() {
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

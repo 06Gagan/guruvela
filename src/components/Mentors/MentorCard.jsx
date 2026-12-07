@@ -1,83 +1,115 @@
 // src/components/Mentors/MentorCard.jsx
-import React from 'react';
+import React, { useState } from 'react';
+import { ArrowUpRight, ExternalLink } from 'lucide-react';
 
-export default function MentorCard({ mentor, fallbackGroupLink }) {
-  const {
-    name,
-    profile_image_path,
-    branch,
-    state,
-    google_form_link_1_to_1,
-    group_guidance_link,
-    linkedin_url 
-  } = mentor;
+const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/K8ZQUXHpJBwKgeTjuP7qfE';
+
+function getInitials(name = '') {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
+
+export default function MentorCard({ mentor }) {
+  const [imgFailed, setImgFailed] = useState(false);
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const publicBucketName = 'profilepic';
+  const hasRemoteImg = Boolean(supabaseUrl && mentor.profile_image_path && !imgFailed);
+  const imageUrl = hasRemoteImg
+    ? `${supabaseUrl}/storage/v1/object/public/profilepic/${
+        mentor.profile_image_path.startsWith('/')
+          ? mentor.profile_image_path.substring(1)
+          : mentor.profile_image_path
+      }`
+    : null;
 
-  const imageUrl = profile_image_path
-    ? `${supabaseUrl}/storage/v1/object/public/${publicBucketName}/${profile_image_path.startsWith('/') ? profile_image_path.substring(1) : profile_image_path}`
-    : 'https://via.placeholder.com/150';
-
-  // Use the common WhatsApp group link for all mentors
-  const actualGroupLink = "https://chat.whatsapp.com/K8ZQUXHpJBwKgeTjuP7qfE";
-  const isGroupLinkPlaceholder = false;
+  const firstName = (mentor.name || 'Mentor').split(' ')[0];
+  const connectUrl = mentor.google_form_link_1_to_1 || mentor.group_guidance_link || WHATSAPP_COMMUNITY_URL;
+  const initials = mentor.initials || getInitials(mentor.name);
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200 shadow-sm flex flex-col pt-8 px-6 pb-6 transform transition-all duration-300 hover:shadow-lg hover:-translate-y-1 h-full">
-      <div className="flex flex-col items-center text-center">
-        <img
-          src={imageUrl}
-          alt={`Profile of ${name}`}
-          width={100}
-          height={100}
-          loading="lazy"
-          className="w-24 h-24 rounded-full object-cover mb-4 ring-4 ring-blue-50"
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${name}&backgroundColor=0047AB&textColor=ffffff`;
-          }}
-        />
-        <div className="flex items-center justify-center gap-2 mb-1 w-full">
-          <h3 className="text-xl font-bold text-gray-900 truncate">{name}</h3>
-          {linkedin_url && (
+    <article className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col transition-shadow hover:shadow-md h-full">
+      {/* Editorial Portrait Area */}
+      <div className="aspect-[4/3] w-full bg-slate-100 border-b border-slate-200 relative overflow-hidden">
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={`Portrait of ${mentor.name}`}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover object-top"
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-slate-900 via-[#0b275c] to-primary flex flex-col items-center justify-center p-6 text-white relative">
+            <div
+              className="absolute inset-0 opacity-15"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4) 1px, transparent 1px)',
+                backgroundSize: '20px 20px',
+              }}
+              aria-hidden="true"
+            />
+            <div className="w-16 h-16 rounded-full border border-white/30 bg-white/10 flex items-center justify-center font-display text-2xl font-bold tracking-wider mb-3 relative z-10">
+              {initials}
+            </div>
+            <p className="text-xs font-semibold text-white/85 tracking-wide relative z-10 text-center">
+              {mentor.institute || 'IIT / NIT Mentor'}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Body */}
+      <div className="p-6 flex flex-col flex-1">
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <h3 className="text-lg font-bold text-slate-900 leading-snug">{mentor.name}</h3>
+          {mentor.linkedin_url && (
             <a
-              href={linkedin_url}
+              href={mentor.linkedin_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#0A66C2] hover:text-blue-800 flex-shrink-0 transition-colors"
-              title={`${name}'s LinkedIn Profile`}
-              aria-label={`${name}'s LinkedIn Profile`}
+              aria-label={`${mentor.name} LinkedIn profile`}
+              className="text-slate-400 hover:text-primary transition-colors p-1 -mr-1 shrink-0"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-              </svg>
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </a>
           )}
         </div>
-        {branch && (
-          <div className="bg-blue-50 text-primary text-xs font-semibold px-3 py-1 rounded-full mb-2">
-            {branch}
-          </div>
-        )}
-        {state && <p className="text-gray-500 text-sm mb-4">{state}</p>}
-      </div>
 
-      <div className="mt-auto pt-4 space-y-3 border-t border-gray-100">
+        <p className="text-xs font-semibold text-primary mb-2">
+          {mentor.institute ? `${mentor.branch} · ${mentor.institute}` : mentor.branch || 'Engineering Mentor'}
+        </p>
+
+        <div className="text-xs text-slate-500 mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {mentor.state && <span>{mentor.state}</span>}
+          {mentor.specialties && mentor.specialties.length > 0 && (
+            <>
+              {mentor.state && <span aria-hidden="true">&middot;</span>}
+              <span>{mentor.specialties.join(' / ')}</span>
+            </>
+          )}
+        </div>
+
+        <p className="text-sm text-slate-600 leading-relaxed mb-6 flex-1">
+          {mentor.bio ||
+            `Engineering mentor guiding JoSAA and CSAB candidates on choice filling, branch comparisons, and campus life.`}
+        </p>
+
         <a
-          href={actualGroupLink}
+          href={connectUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full font-bold py-3 rounded-xl block text-center transition-all text-sm bg-primary text-white hover:bg-primary-dark shadow-md shadow-primary/20"
+          className="btn-primary w-full py-2.5 text-xs"
         >
-          Join WhatsApp Community
+          Connect with {firstName}
+          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
       </div>
-    </div>
+    </article>
   );
 }

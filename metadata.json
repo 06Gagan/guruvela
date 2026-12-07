@@ -1,0 +1,8 @@
+{
+  "name": "Guruvela",
+  "description": "Data-driven JoSAA and CSAB engineering admissions counseling platform with an AI assistant, historical cutoff rank predictors, official document checklists, and IIT/NIT mentorship.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

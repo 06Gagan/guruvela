@@ -1,4 +1,5 @@
 // src/components/Layout/MainLayout.jsx
+import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
@@ -9,19 +10,12 @@ export default function MainLayout() {
   const isHomePage = location.pathname === '/';
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-gray-50">
+    <div className="min-h-[100dvh] flex flex-col bg-slate-50">
       <Header />
-
-      {/*
-        If Home Page: No default container/padding (Landing handles it).
-        Other Pages: Use container and padding.
-      */}
-      <main className={`flex-grow ${isHomePage ? '' : 'container mx-auto px-4 py-8'}`}>
+      <main className="flex-1">
         <Outlet />
       </main>
-
       <Footer />
-      {/* Do not show floating ChatWidget on landing page, since it's already integrated in hero */}
       {!isHomePage && <ChatWidget />}
     </div>
   );

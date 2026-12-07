@@ -1,144 +1,231 @@
 // src/pages/FAQListPage.jsx
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import {
+  ChevronDown,
+  ChevronRight,
+  GraduationCap,
+  FileText,
+  BookOpen,
+  ExternalLink,
+} from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { BookOpen, HelpCircle, ChevronRight, FileText, Download } from 'lucide-react';
-
-// Labels for displaying language names
-const languageLabels = {
-  en: 'English',
-  'hi-en': 'Hinglish',
-  'te-en': 'Teluguish'
-};
+import { getFaqArticles } from '../lib/dataService';
+import { FALLBACK_FAQ_ACCORDIONS, FALLBACK_DOCUMENTS } from '../data/counselingData';
 
 export default function FAQListPage() {
   const { language } = useLanguage();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  
-  useEffect(() => {
-    const fetchFAQs = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const { data, error: supabaseError } = await supabase
-          .from('content_pages')
-          .select('title, slug, page_type, language')
-          .eq('language', language) 
-          .or('page_type.eq.faq,page_type.eq.guide')
-          .order('title', { ascending: true });
+  const [articles, setArticles] = useState([]);
+  const [openFaqId, setOpenFaqId] = useState('faq-josaa-vs-csab');
 
-        if (supabaseError) throw supabaseError;
-        setItems(data || []);
-      } catch (err) {
-        console.error('Error fetching FAQ list for language:', language, err);
-        setError(`Failed to load list for ${languageLabels[language] || language}.`);
-        setItems([]);
-      } finally {
-        setLoading(false);
-      }
+  useEffect(() => {
+    document.title = 'FAQs & Information Center | Guruvela';
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const data = await getFaqArticles(language);
+      if (active) setArticles(data || []);
     };
-    fetchFAQs();
+    load();
+    return () => {
+      active = false;
+    };
   }, [language]);
 
-  const getPageLink = (slug) => `/pages/${slug}`; 
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px] p-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-4xl mx-auto py-8 px-4">
-        <div className="card text-center p-6">
-          <h1 className="text-xl font-bold text-red-500 mb-4">Oops!</h1> {/* Reduced font size */}
-          <p className="text-gray-600 mb-6 text-sm">{error}</p> {/* Reduced font size */}
-          <Link to="/" className="btn-primary">Return Home</Link>
-        </div>
-      </div>
-    );
-  }
+  const toggleFaq = (id) => {
+    setOpenFaqId((prev) => (prev === id ? null : id));
+  };
 
   return (
-    <div className="w-full bg-[#f8fafc] min-h-screen pb-20 font-sans">
-      
-      {/* Hero Section */}
-      <div className="bg-white border-b border-gray-200 py-12 mb-10">
-        <div className="container mx-auto px-6 max-w-4xl">
-          <div className="flex justify-start mb-4">
-            <Link to="/" className="text-primary hover:underline flex items-center text-sm font-medium">
-              <ChevronRight className="w-4 h-4 rotate-180 mr-1" />
-              Back to Home
-            </Link>
-          </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 flex items-center gap-3">
-            <HelpCircle className="w-8 h-8 text-primary" />
-            Frequently Asked Questions & Guides
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-12">
+      {/* Header + Sub-nav */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-3">
+            FAQs &amp; Information Center
           </h1>
-          <p className="text-gray-500 text-lg">
-            Find answers to common queries and read comprehensive guides about JoSAA, CSAB, and engineering admissions in {languageLabels[language] || language.toUpperCase()}.
+          <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
+            Comprehensive guidance and answers for your JoSAA and CSAB admissions journey. Find
+            documents, procedural guides, and clear rules.
           </p>
+        </div>
+
+        <div
+          className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg self-start"
+          role="tablist"
+          aria-label="Guides sections"
+        >
+          <Link
+            to="/faqs"
+            role="tab"
+            aria-selected="true"
+            className="px-3.5 py-2 text-xs font-semibold rounded-md bg-white text-primary shadow-sm whitespace-nowrap"
+          >
+            FAQs &amp; Info
+          </Link>
+          <Link
+            to="/preference-guides"
+            role="tab"
+            aria-selected="false"
+            className="px-3.5 py-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap"
+          >
+            Preference Guides
+          </Link>
+          <Link
+            to="/how-to-use"
+            role="tab"
+            aria-selected="false"
+            className="px-3.5 py-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap"
+          >
+            How to Use
+          </Link>
         </div>
       </div>
 
-      <div className="container mx-auto px-6 max-w-4xl">
-        <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-6 md:p-8 bg-gray-50 border-b border-gray-100 flex items-center gap-3">
-            <BookOpen className="w-6 h-6 text-primary" />
-            <h2 className="text-xl font-bold text-gray-900">Knowledge Base</h2>
-          </div>
-          
-          <div className="p-6 md:p-8">
-            {items.length > 0 ? (
-              <ul className="space-y-4"> 
-                {items.map((item) => (
-                  <li key={`${item.slug}-${item.language}`}> 
-                    <Link 
-                      to={getPageLink(item.slug)} 
-                      className="group flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl border border-gray-100 hover:border-primary/30 hover:bg-blue-50/50 transition-all"
+      {/* Main 2-column Layout matching guidesection.png */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left 8 cols: Accordion Groups + Knowledge Base Articles */}
+        <div className="lg:col-span-8 space-y-6">
+          {FALLBACK_FAQ_ACCORDIONS.map((group) => (
+            <section
+              key={group.section}
+              className="bg-white rounded-xl border border-slate-200 p-6 sm:p-7"
+            >
+              <div className="flex items-center gap-2.5 pb-4 mb-2 border-b border-slate-100">
+                {group.section.includes('Document') ? (
+                  <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
+                ) : (
+                  <GraduationCap className="w-5 h-5 text-primary" aria-hidden="true" />
+                )}
+                <h2 className="text-xl font-bold text-primary">{group.section}</h2>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {group.items.map((faq) => {
+                  const isOpen = openFaqId === faq.id;
+                  return (
+                    <div key={faq.id} className="py-4 first:pt-2 last:pb-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleFaq(faq.id)}
+                        aria-expanded={isOpen}
+                        className="w-full flex items-center justify-between gap-4 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                      >
+                        <span className="text-sm sm:text-base font-semibold text-slate-900 group-hover:text-primary transition-colors">
+                          {faq.question}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                            isOpen ? 'rotate-180 text-primary' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {isOpen && (
+                        <p className="mt-3 text-sm text-slate-600 leading-relaxed pr-6">
+                          {faq.answer}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+
+          {/* Detailed Knowledge Base Articles */}
+          {articles.length > 0 && (
+            <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-7">
+              <div className="flex items-center gap-2.5 pb-4 mb-3 border-b border-slate-100">
+                <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
+                <h2 className="text-xl font-bold text-primary">In-Depth Counseling Articles</h2>
+              </div>
+
+              <ul className="divide-y divide-slate-100">
+                {articles.map((article) => (
+                  <li key={`${article.slug}-${article.language}`}>
+                    <Link
+                      to={`/pages/${article.slug}`}
+                      className="py-3.5 flex items-center justify-between gap-4 group"
                     >
-                      <div className="flex items-center gap-4 mb-3 sm:mb-0">
-                         <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${item.page_type === 'guide' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'}`}>
-                           {item.page_type === 'guide' ? <FileText className="w-5 h-5" /> : <HelpCircle className="w-5 h-5" />}
-                         </div>
-                         <div>
-                          <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary transition-colors">
-                            {item.title}
-                          </h3>
-                         </div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900 group-hover:text-primary transition-colors">
+                          {article.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5 capitalize">
+                          {article.page_type || 'Guide'} &middot; Counseling Reference
+                        </p>
                       </div>
-                      
-                      <div className="flex items-center gap-3 sm:ml-4">
-                        {item.page_type && (
-                          <span className={`text-xs font-bold px-3 py-1 rounded-full border ${ // Adjusted padding for tag
-                            item.page_type === 'guide' ? 'bg-blue-50 text-blue-700 border-blue-200' : 
-                            item.page_type === 'faq' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-gray-50 text-gray-700 border-gray-200'
-                          }`}>
-                            {item.page_type.toUpperCase()}
-                          </span>
-                        )}
-                        <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-primary transition-colors" />
-                      </div>
+                      <ChevronRight
+                        className="w-4 h-4 text-slate-400 group-hover:text-primary shrink-0"
+                        aria-hidden="true"
+                      />
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : (
-               <div className="text-center py-12">
-                 <HelpCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                 <p className="text-gray-500 text-lg">
-                   No FAQs or guides currently available for {languageLabels[language] || language.toUpperCase()}. Please select another language or check back later.
-                 </p>
-               </div>
-            )}
-          </div>
+            </section>
+          )}
         </div>
+
+        {/* Right 4 cols: Essential Documents + Step-by-Step Guides CTA */}
+        <aside className="lg:col-span-4 space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h2 className="text-lg font-bold text-slate-900 pb-3 mb-4 border-b border-slate-100">
+              Essential Documents
+            </h2>
+            <ul className="space-y-4">
+              {FALLBACK_DOCUMENTS.slice(0, 3).map((doc) => (
+                <li key={doc.id}>
+                  <a
+                    href={doc.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-3 group"
+                  >
+                    <FileText
+                      className="w-4 h-4 text-primary shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-primary group-hover:underline leading-snug">
+                        {doc.title}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {doc.requirement || 'Official JoSAA format'}
+                      </p>
+                    </div>
+                    <ExternalLink
+                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-primary shrink-0 mt-1"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 pt-4 border-t border-slate-100">
+              <Link
+                to="/josaa-documents"
+                className="text-xs font-semibold text-primary hover:text-primary-dark inline-flex items-center gap-1"
+              >
+                View all official documents <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-blue-50/70 rounded-xl border border-blue-200/80 p-6">
+            <h2 className="text-lg font-bold text-slate-900 mb-2">Step-by-Step Guides</h2>
+            <p className="text-sm text-slate-600 leading-relaxed mb-5">
+              Detailed walkthroughs of the rank predictor, preference ordering, and counseling
+              portal workflow.
+            </p>
+            <Link to="/how-to-use" className="btn-primary w-full py-2.5 text-xs">
+              View How to Use Guide
+            </Link>
+          </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,138 +1,141 @@
 // src/pages/MentorsPage.jsx
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import React, { useState, useEffect } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { getMentorsList } from '../lib/dataService';
 import MentorCard from '../components/Mentors/MentorCard';
-import { Users, AlertCircle, Search, ChevronRight } from 'lucide-react';
+
+const SPECIALTY_FILTERS = [
+  'All',
+  'IITs',
+  'NITs',
+  'CSAB Strategy',
+  'Branch Selection',
+  'Documents & Verification',
+];
+
+const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/K8ZQUXHpJBwKgeTjuP7qfE';
 
 export default function MentorsPage() {
   const [mentors, setMentors] = useState([]);
+  const [selectedFilter, setSelectedFilter] = useState('All');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const actualGeneralGroupLink = "https://chat.whatsapp.com/K8ZQUXHpJBwKgeTjuP7qfE";
-  const actualPremiumGuidanceLink = "https://docs.google.com/forms/d/e/1FAIpQLSdh6syRNkLn8RzrUTf7rSBO8wXiIoxZ98SRLdm014_3lhv8AQ/viewform";
-
-  const isGeneralLinkEffectivelyPlaceholder = false;
-  const isPremiumLinkEffectivelyPlaceholder = false;
 
   useEffect(() => {
     document.title = 'Mentors | Guruvela';
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute('content', 'Connect with mentors for counselling guidance');
-    }
   }, []);
 
   useEffect(() => {
-    const fetchMentors = async () => {
+    let active = true;
+    const load = async () => {
       setLoading(true);
-      setError(null);
-      try {
-        const { data, error: supabaseError } = await supabase
-          .from('mentors')
-          .select('id, name, profile_image_path, branch, state, google_form_link_1_to_1, group_guidance_link, linkedin_url')
-          .eq('active', true)
-          .order('sort_order', { ascending: true });
-
-        if (supabaseError) {
-          throw supabaseError;
-        }
+      const data = await getMentorsList();
+      if (active) {
         setMentors(data || []);
-      } catch (err) {
-        console.error('Error fetching mentors:', err);
-        setError(err.message || 'Failed to fetch mentors.');
-      } finally {
         setLoading(false);
       }
     };
-    fetchMentors();
+    load();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-8 text-center">
-        <div className="card p-6">
-          <h2 className="text-2xl font-semibold text-red-600 mb-4">Error</h2>
-          <p className="text-gray-600 mb-4">{error}</p>
-          <Link to="/" className="btn-primary">Go to Homepage</Link>
-        </div>
-      </div>
-    );
-  }
+  const filteredMentors = mentors.filter((m) => {
+    if (selectedFilter === 'All') return true;
+    const specialties = m.specialties || [];
+    const textBlob = `${m.institute || ''} ${m.branch || ''} ${m.bio || ''}`.toLowerCase();
+    if (specialties.includes(selectedFilter)) return true;
+    if (selectedFilter === 'IITs') return /\biit\b/i.test(textBlob);
+    if (selectedFilter === 'NITs') return /\b(nit|iiit)\b/i.test(textBlob);
+    return false;
+  });
 
   return (
-    <div className="w-full bg-[#f8fafc] min-h-screen pb-20 font-sans">
-      
-      {/* Hero Section */}
-      <div className="bg-white border-b border-gray-200 py-12 mb-10">
-        <div className="container mx-auto px-6 max-w-7xl">
-          <div className="flex justify-start mb-4">
-            <Link to="/" className="text-primary hover:underline flex items-center text-sm font-medium">
-              <ChevronRight className="w-4 h-4 rotate-180 mr-1" />
-              Back to Home
-            </Link>
-          </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 flex items-center gap-3">
-            <Users className="w-8 h-8 text-primary" />
-            Connect with Our Mentors
-          </h1>
-          <p className="text-gray-500 text-lg max-w-3xl">
-            Get personalized guidance from engineering students who have successfully navigated the admission process. They are here to help you secure the best possible college based on your rank.
-          </p>
-        </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-12">
+      {/* Header */}
+      <div className="max-w-3xl mb-8">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-3">
+          Connect with Expert Mentors
+        </h1>
+        <p className="text-slate-600 text-base leading-relaxed">
+          Find the right senior guide to navigate your JoSAA and CSAB choice filling. Our mentors
+          are students and alumni from premier IITs, NITs, and IIITs.
+        </p>
       </div>
 
-      <div className="container mx-auto px-6 max-w-7xl">
-        {mentors.length === 0 && !loading && (
-          <div className="bg-white border border-gray-200 p-12 rounded-3xl flex flex-col items-center justify-center min-h-[300px] text-center">
-             <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6 text-gray-400">
-               <Search className="w-10 h-10" />
-             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">No Mentors Found</h3>
-            <p className="text-gray-500 text-lg">
-              No mentors are currently available. Please check back later.
-            </p>
-          </div>
-        )}
-
-        {mentors.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
-            {mentors.map(mentor => (
-              <MentorCard key={mentor.id} mentor={mentor} fallbackGroupLink={actualGeneralGroupLink} />
-            ))}
-          </div>
-        )}
-
-        <div className="mt-16 p-8 md:p-10 bg-white border border-gray-200 rounded-3xl shadow-sm text-center relative overflow-hidden">
-           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-20 -mt-20"></div>
-           <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/5 rounded-full blur-3xl -ml-20 -mb-20"></div>
-          
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4 relative z-10">Other Mentorship Options</h2>
-          <p className="text-gray-600 mb-6 max-w-2xl mx-auto relative z-10 text-lg">
-            For general guidance in a group setting, you can join our active community group. Connect with peers and solve your queries together.
-          </p>
-          
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 relative z-10">
-            <a
-              href={actualGeneralGroupLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-4 rounded-xl font-bold transition-all shadow-sm bg-primary text-white hover:bg-primary-dark hover:shadow-md"
-            >
-              Join WhatsApp Community
-            </a>
-          </div>
-        </div>
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2 pb-6 mb-8 border-b border-slate-200">
+        <span className="text-xs font-semibold text-slate-500 mr-2">Filter by Speciality:</span>
+        {SPECIALTY_FILTERS.map((filter) => (
+          <button
+            key={filter}
+            type="button"
+            onClick={() => setSelectedFilter(filter)}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              selectedFilter === filter
+                ? 'bg-primary text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:border-primary hover:text-primary'
+            }`}
+          >
+            {filter}
+          </button>
+        ))}
       </div>
+
+      {/* Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="bg-white rounded-xl border border-slate-200 p-6 animate-pulse">
+              <div className="aspect-[4/3] bg-slate-100 rounded-lg mb-4" />
+              <div className="h-5 bg-slate-100 rounded w-1/2 mb-2" />
+              <div className="h-4 bg-slate-100 rounded w-3/4 mb-4" />
+              <div className="h-10 bg-slate-100 rounded" />
+            </div>
+          ))}
+        </div>
+      ) : filteredMentors.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <p className="text-slate-600 text-sm mb-4">
+            No mentors match the selected filter right now.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSelectedFilter('All')}
+            className="btn-outline text-xs py-2"
+          >
+            Show All Mentors
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredMentors.map((mentor) => (
+            <MentorCard key={mentor.id} mentor={mentor} />
+          ))}
+        </div>
+      )}
+
+      {/* Community Guidance Banner */}
+      <section className="mt-14 bg-white rounded-xl border border-slate-200 p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">
+            Join the Open Peer &amp; Mentor Community
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Prefer collaborative counseling discussions? Join our active WhatsApp counseling group
+            to ask round-by-round doubts and access curated preference lists.
+          </p>
+        </div>
+        <a
+          href={WHATSAPP_COMMUNITY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-primary py-3 px-6"
+        >
+          Join WhatsApp Community
+          <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+        </a>
+      </section>
     </div>
   );
 }

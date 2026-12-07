@@ -1,24 +1,23 @@
 /** @type {import('tailwindcss').Config} */
 import typography from '@tailwindcss/typography';
+
 export default {
   content: [
-    "./index.html", //
-    "./src/**/*.{js,ts,jsx,tsx}",
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     extend: {
       colors: {
-        // Official Blue Palette
         primary: {
-          DEFAULT: '#0047AB', // Cobalt / Strong Blue
-          dark: '#003380',
-          light: '#3373E0',
+          DEFAULT: '#002B7A',
+          dark: '#001E57',
+          light: '#1D4ED8',
         },
         accent: {
-          DEFAULT: '#0EA5E9', // Sky Blue (keeping it blue-ish)
-          hover: '#0284C7',
+          DEFAULT: '#B45309',
+          hover: '#92400E',
         },
-        // Using Slate for neutrals to keep it cool/blue-toned
         gray: {
           50: '#F8FAFC',
           100: '#F1F5F9',
@@ -30,15 +29,14 @@ export default {
           700: '#334155',
           800: '#1E293B',
           900: '#0F172A',
-        }
+        },
       },
       fontFamily: {
         sans: ['Montserrat', 'system-ui', 'sans-serif'],
         display: ['Oswald', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
     },
   },
-  plugins: [
-    typography,
-  ],
-}
+  plugins: [typography],
+};

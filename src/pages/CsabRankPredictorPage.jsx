@@ -1,357 +1,388 @@
-﻿// src/pages/CsabRankPredictorPage.jsx
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import {
-  CSAB_PREDICTION_YEAR,
-  CSAB_PREDICTION_ROUND,
-} from '../config/constants';
-import { Target, Download, SlidersHorizontal, ChevronRight, AlertCircle, Share2, Calculator } from 'lucide-react';
+// src/pages/CsabRankPredictorPage.jsx
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, Download, ChevronDown, AlertCircle, SlidersHorizontal } from 'lucide-react';
+import { getCsabPredictions } from '../lib/dataService';
+import { buildPredictionCsv } from '../lib/predictionUtils';
+import { INDIAN_STATES } from '../data/counselingData';
+import { CSAB_PREDICTION_YEAR, CSAB_PREDICTION_ROUND } from '../config/constants';
+
+const SEAT_TYPE_OPTIONS = [
+  'OPEN',
+  'OPEN (PwD)',
+  'EWS',
+  'EWS (PwD)',
+  'OBC-NCL',
+  'OBC-NCL (PwD)',
+  'SC',
+  'SC (PwD)',
+  'ST',
+  'ST (PwD)',
+];
+
+const QUOTA_OPTIONS = ['OS', 'HS', 'GO'];
+const GENDER_OPTIONS = ['Gender-Neutral', 'Female-only (including Supernumerary)'];
 
 export default function CsabRankPredictorPage() {
   const [rank, setRank] = useState('');
   const [category, setCategory] = useState('OPEN');
   const [quota, setQuota] = useState('OS');
   const [gender, setGender] = useState('Gender-Neutral');
-  
+  const [state, setState] = useState('');
+
   const [results, setResults] = useState([]);
   const [filterText, setFilterText] = useState('');
-  const [visibleCount, setVisibleCount] = useState(15);
+  const [visibleCount, setVisibleCount] = useState(12);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [searched, setSearched] = useState(false);
-
-  const lastRequestRef = useRef(0);
 
   useEffect(() => {
     document.title = 'CSAB Rank Predictor | Guruvela';
   }, []);
 
-  const seatTypeOptions = [
-    "OPEN", "OPEN (PwD)", 
-    "EWS", "EWS (PwD)",
-    "OBC-NCL", "OBC-NCL (PwD)",
-    "SC", "SC (PwD)",
-    "ST", "ST (PwD)"
-  ];
-
-  const quotaOptions = [ "OS", "HS", "GO" ]; 
-  
-  const genderOptions = [
-    "Gender-Neutral",
-    "Female-only (including Supernumerary)"
-  ];
-
   const performSearch = useCallback(async () => {
-    const now = Date.now();
-    if (now - lastRequestRef.current < 1000) return;
-    lastRequestRef.current = now;
-
-    if (!rank.trim()) {
-      setError('Please enter your rank.');
+    if (!String(rank || '').trim()) {
+      setError('Please enter your JEE Main CRL rank.');
       setResults([]);
       setSearched(true);
       return;
     }
 
     setIsLoading(true);
-    setResults([]);
     setError(null);
     setSearched(true);
 
     try {
-      const userRankInt = parseInt(rank);
-      if (isNaN(userRankInt) || userRankInt <= 0) {
-        throw new Error("Invalid rank entered. Please enter a positive number.");
-      }
-
-      let query = supabase
-        .from('csab_college_cutoffs')
-        .select('institute_name, branch_name, quota, seat_type, gender, opening_rank, closing_rank, year, round_no, id')
-        .eq('year', CSAB_PREDICTION_YEAR)
-        .eq('round_no', CSAB_PREDICTION_ROUND)
-        .eq('seat_type', category);
-
-      if (quota) {
-        query = query.eq('quota', quota);
-      }
-      
-      if (gender) {
-        query = query.eq('gender', gender);
-      }
-      
-      query = query.gte('closing_rank', userRankInt);
-            
-      query = query.order('closing_rank', { ascending: true }).limit(100); 
-
-      const { data: fetchedData, error: supabaseError } = await query;
-
-      if (supabaseError) {
-        throw supabaseError;
-      }
-      setVisibleCount(15);
-      setResults(fetchedData || []);
-
+      const { rows } = await getCsabPredictions(
+        { rank, category, quota, gender, state },
+        { year: CSAB_PREDICTION_YEAR, round: CSAB_PREDICTION_ROUND }
+      );
+      setResults(rows || []);
+      setVisibleCount(12);
     } catch (err) {
-      console.error("Error fetching CSAB predictions:", err);
-      setError(`Failed to fetch CSAB predictions: ${err.message || 'Unknown error'}`);
+      setError(err.message || 'Failed to fetch CSAB predictions.');
       setResults([]);
     } finally {
       setIsLoading(false);
     }
-  }, [rank, category, quota, gender]);
+  }, [rank, category, quota, gender, state]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     performSearch();
   };
 
-  const getProbabilityLabel = (closingRank, userRank) => {
-    const diff = closingRank - userRank;
-    if (diff > 5000) return { label: 'High', color: 'bg-primary text-white border-primary' };
-    if (diff > 0) return { label: 'Medium', color: 'bg-blue-100 text-blue-800 border-blue-200' };
-    return { label: 'Low', color: 'bg-red-50 text-red-700 border-red-200' };
-  };
+  const filteredResults = results.filter((r) => {
+    const q = filterText.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (r.institute_name || '').toLowerCase().includes(q) ||
+      (r.branch_name || '').toLowerCase().includes(q)
+    );
+  });
 
   const handleExport = () => {
-    let csvContent = "data:text/csv;charset=utf-8,\n";
-    csvContent += "Institute Name,Branch Name,Quota,Expected Closing Rank\n";
-    results.forEach(row => {
-      let institute = '"' + (row.institute_name || '').replace(/"/g, '""') + '"';
-      let branch = '"' + (row.branch_name || '').replace(/"/g, '""') + '"';
-      csvContent += `${institute},${branch},${row.quota},${row.closing_rank}\n`;
-    });
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "guruvela_csab_predictions.csv");
+    if (filteredResults.length === 0) return;
+    const csv = buildPredictionCsv(filteredResults, true);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `guruvela_csab_rank_${rank || 'list'}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
-  const filteredResults = results.filter(r => 
-    (r.institute_name || '').toLowerCase().includes(filterText.toLowerCase()) || 
-    (r.branch_name || '').toLowerCase().includes(filterText.toLowerCase())
-  );
-
   return (
-    <div className="w-full bg-[#f8fafc] min-h-screen pb-20 font-sans">
-      
-      {/* Hero Section */}
-      <div className="bg-white border-b border-gray-200 py-12 mb-10">
-        <div className="container mx-auto px-6 max-w-7xl">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">CSAB Rank Predictor</h1>
-          <p className="text-gray-500 text-lg max-w-3xl">
-            Leverage our advanced prediction engine running on historical counselling data to forecast your admission chances in CSAB Special Round {CSAB_PREDICTION_ROUND} ({CSAB_PREDICTION_YEAR}).
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-12">
+      {/* Header & Switcher */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-3">
+            CSAB Rank Predictor
+          </h1>
+          <p className="text-slate-600 text-base max-w-2xl leading-relaxed">
+            Forecast your NIT, IIIT, and GFTI admission prospects for CSAB Special Round{' '}
+            {CSAB_PREDICTION_ROUND} ({CSAB_PREDICTION_YEAR}) using your JEE Main CRL rank.
           </p>
+        </div>
+
+        <div
+          className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg self-start"
+          role="tablist"
+          aria-label="Counseling predictor type"
+        >
+          <Link
+            to="/rank-predictor"
+            role="tab"
+            aria-selected="false"
+            className="px-4 py-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap"
+          >
+            JoSAA Predictor
+          </Link>
+          <Link
+            to="/csab-predictor"
+            role="tab"
+            aria-selected="true"
+            className="px-4 py-2 text-xs font-semibold rounded-md bg-white text-primary shadow-sm whitespace-nowrap"
+          >
+            CSAB Special Round
+          </Link>
         </div>
       </div>
 
-      <div className="container mx-auto px-6 max-w-7xl">
-        {!isSupabaseConfigured && (
-          <div className="mb-8 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <p>Backend services unavailable mapping. Please try again later or check your configuration.</p>
-          </div>
-        )}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Form Card */}
+        <div className="lg:col-span-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-7 lg:sticky lg:top-24">
+            <h2 className="text-xl font-bold text-slate-900 mb-5 pb-3 border-b border-slate-100">
+              Your Details
+            </h2>
 
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
-          
-          {/* Left Column: Form */}
-          <div className="w-full lg:w-1/3 flex-shrink-0">
-            <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-8 sticky top-24">
-              <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 text-primary flex items-center justify-center">
-                  <Calculator className="w-5 h-5" />
-                </div>
-                <h2 className="text-xl font-bold text-gray-900">Prediction Parameters</h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="csab-rank" className="form-label">
+                  JEE Main CRL Rank
+                </label>
+                <input
+                  id="csab-rank"
+                  type="number"
+                  min="1"
+                  value={rank}
+                  onChange={(e) => setRank(e.target.value)}
+                  placeholder="Enter your rank e.g., 25000"
+                  required
+                  className="form-input font-mono tabular-nums"
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  CSAB Special Rounds evaluate JEE Main CRL rank for all categories.
+                </p>
               </div>
-              
-              <form onSubmit={handleSubmit} className="space-y-5">
+
+              <div>
+                <label htmlFor="csab-category" className="form-label">
+                  Category
+                </label>
+                <select
+                  id="csab-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="form-input"
+                >
+                  {SEAT_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt === 'OPEN' ? 'General / OPEN' : opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="csab-gender" className="form-label">
+                  Gender
+                </label>
+                <select
+                  id="csab-gender"
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value)}
+                  className="form-input"
+                >
+                  {GENDER_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Exam Type</label>
-                  <input
-                    type="text"
-                    value="JEE Main"
-                    disabled
-                    className="w-full bg-gray-100 border border-gray-200 text-gray-500 rounded-xl px-4 py-3 cursor-not-allowed outline-none"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">CSAB operates only on JEE Main ranking.</p>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    JEE Main Rank (CRL)
+                  <label htmlFor="csab-quota" className="form-label">
+                    Quota
                   </label>
-                  <input
-                    type="number"
-                    value={rank}
-                    onChange={(e) => setRank(e.target.value)}
-                    placeholder="e.g., 15000"
-                    required
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Category (Seat Type)</label>
                   <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
-                  >
-                    {seatTypeOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Gender</label>
-                  <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
-                  >
-                    {genderOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Quota</label>
-                  <select
+                    id="csab-quota"
                     value={quota}
                     onChange={(e) => setQuota(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
+                    className="form-input"
                   >
-                    {quotaOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                    {QUOTA_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-primary text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-primary-dark transition-all disabled:opacity-70 shadow-lg shadow-primary/25"
+                <div>
+                  <label htmlFor="csab-state" className="form-label">
+                    Home State
+                  </label>
+                  <select
+                    id="csab-state"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    className="form-input"
                   >
-                    {isLoading ? 'Processing...' : 'Find Colleges (CSAB)'}
-                    {!isLoading && <Target className="w-5 h-5" />}
-                  </button>
+                    <option value="">All States</option>
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </form>
-            </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="btn-primary w-full py-3"
+                >
+                  <Search className="w-4 h-4" aria-hidden="true" />
+                  {isLoading ? 'Analyzing CSAB Cutoffs...' : 'Predict Institutes'}
+                </button>
+              </div>
+            </form>
           </div>
+        </div>
 
-          {/* Right Column: Results */}
-          <div className="w-full lg:w-2/3 flex flex-col gap-6">
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-3xl flex items-center gap-4">
-                <AlertCircle className="w-6 h-6 flex-shrink-0" />
-                <p className="font-medium">{error}</p>
-              </div>
-            )}
-
-            {!searched && !isLoading && (
-              <div className="bg-white border text-center border-gray-200 p-12 rounded-3xl flex flex-col items-center justify-center min-h-[400px]">
-                <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-6 text-primary">
-                  <SlidersHorizontal className="w-10 h-10" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Ready to predict your future?</h3>
-                <p className="text-gray-500 max-w-md">
-                  Enter your rank and filters on the left to see which institutes and branches you are likely to get in the CSAB Special Round.
+        {/* Right Table Panel */}
+        <div className="lg:col-span-8">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Predicted Institutes</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Showing chances based on past CSAB Special Round {CSAB_PREDICTION_ROUND} data.
                 </p>
               </div>
-            )}
-
-            {isLoading && (
-              <div className="bg-white border text-center border-gray-200 p-12 rounded-3xl flex flex-col items-center justify-center min-h-[400px]">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-                <h3 className="text-lg font-medium text-gray-700">Crunching historical CSAB data...</h3>
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <input
+                  type="text"
+                  placeholder="Filter institutes or branches..."
+                  aria-label="Filter CSAB predicted institutes"
+                  value={filterText}
+                  onChange={(e) => setFilterText(e.target.value)}
+                  className="flex-1 sm:w-52 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:border-primary"
+                />
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  disabled={filteredResults.length === 0}
+                  className="btn-outline py-2 px-3 text-xs"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  Export CSV
+                </button>
               </div>
-            )}
+            </div>
 
-            {searched && !isLoading && results.length === 0 && !error && (
-              <div className="bg-white border text-center border-gray-200 p-12 rounded-3xl flex flex-col items-center justify-center min-h-[400px]">
-                <div className="w-20 h-20 bg-yellow-50 rounded-full flex items-center justify-center mb-6 text-yellow-600">
-                  <AlertCircle className="w-10 h-10" />
+            <div className="overflow-x-auto">
+              {isLoading ? (
+                <div className="py-20 text-center">
+                  <div className="w-8 h-8 border-2 border-primary/25 border-t-primary rounded-full animate-spin mx-auto mb-3" />
+                  <p className="text-sm text-slate-500 font-medium">
+                    Evaluating CSAB Special Round data...
+                  </p>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No Match Found</h3>
-                <p className="text-gray-500 max-w-md">
-                  We couldn't find any institutes that strictly matched your criteria with current closing ranks data. Your rank might be higher than the cutoffs for these filters.
-                </p>
-              </div>
-            )}
+              ) : error ? (
+                <div className="p-8 text-center text-red-700 bg-red-50/50 flex flex-col items-center gap-2">
+                  <AlertCircle className="w-6 h-6" aria-hidden="true" />
+                  <p className="text-sm font-medium">{error}</p>
+                </div>
+              ) : !searched ? (
+                <div className="py-20 px-6 text-center">
+                  <SlidersHorizontal
+                    className="w-10 h-10 text-slate-300 mx-auto mb-3"
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-base font-bold text-slate-900 mb-1.5">
+                    Ready to Forecast Special Rounds
+                  </h3>
+                  <p className="text-sm text-slate-500 max-w-sm mx-auto">
+                    Enter your JEE Main CRL rank and category on the left to inspect likely CSAB
+                    vacant-seat allotments.
+                  </p>
+                </div>
+              ) : filteredResults.length === 0 ? (
+                <div className="py-16 px-6 text-center">
+                  <p className="text-sm text-slate-600">
+                    No matching CSAB institutes found for those filters. Try widening your quota or
+                    clearing the filter text.
+                  </p>
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                      <th className="px-6 py-3.5">Institute Name</th>
+                      <th className="px-5 py-3.5">Academic Program Name</th>
+                      <th className="px-4 py-3.5 text-right">Previous Closing Rank</th>
+                      <th className="px-6 py-3.5">Probability</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filteredResults.slice(0, visibleCount).map((row, idx) => {
+                      const barColor =
+                        row.probabilityTone === 'low' ? 'bg-red-600' : 'bg-primary';
+                      const textColor =
+                        row.probabilityTone === 'low' ? 'text-red-700' : 'text-primary';
 
-            {searched && !isLoading && results.length > 0 && (
-              <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-                <div className="p-6 md:p-8 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gray-50">
-                  <div>
-                    <h3 className="text-2xl font-bold text-gray-900">Predicted Institutes (CSAB)</h3>
-                    <p className="text-gray-500 mt-1">Found {results.length} prospective branches based on CSAB {CSAB_PREDICTION_YEAR}</p>
-                  </div>
-                    <div className="flex items-center gap-3 w-full sm:w-auto">
-                      <input 
-                        type="text" 
-                        placeholder="Filter institutes or branches..." 
-                        value={filterText}
-                        onChange={(e) => setFilterText(e.target.value)}
-                        className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 w-full sm:w-64"
-                      />
-                      <button onClick={handleExport} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2 whitespace-nowrap">
-                        <Download className="w-4 h-4" /> Export
-                      </button>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-white border-b border-gray-100 uppercase text-xs tracking-wider text-gray-500 font-semibold">
-                          <th className="p-6 font-medium">Institute & Branch</th>
-                        <th className="p-6 font-medium">Quota / Type</th>
-                        <th className="p-6 font-medium">Closing Rank</th>
-                        <th className="p-6 font-medium text-right">Probability</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {filteredResults.slice(0, visibleCount).map((item, index) => {
-                        const prob = getProbabilityLabel(item.closing_rank, parseInt(rank));
-                        return (
-                          <tr key={item.id || index} className="hover:bg-gray-50 transition-colors group">
-                            <td className="p-6">
-                              <div className="font-bold text-gray-900 mb-1">{item.institute_name}</div>
-                              <div className="text-sm text-gray-500 flex items-center gap-2">
-                                <span className="bg-gray-100 px-2 py-1 rounded text-xs text-gray-600">{item.branch_name}</span>
+                      return (
+                        <tr
+                          key={row.id || `${row.institute_name}-${idx}`}
+                          className="hover:bg-slate-50/80 transition-colors"
+                        >
+                          <td className="px-6 py-4">
+                            <div className="font-semibold text-slate-900">
+                              {row.institute_name}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5">
+                              Quota: {row.quota} &middot; {row.seat_type}
+                            </div>
+                          </td>
+                          <td className="px-5 py-4 text-slate-700">{row.branch_name}</td>
+                          <td className="px-4 py-4 text-right font-mono tabular-nums font-semibold text-slate-900">
+                            {Number(row.closing_rank).toLocaleString('en-IN')}
+                          </td>
+                          <td className="px-6 py-4 min-w-[170px]">
+                            <div className="flex items-center gap-3">
+                              <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden shrink-0">
+                                <div
+                                  className={`h-full rounded-full ${barColor}`}
+                                  style={{ width: `${row.probability}%` }}
+                                />
                               </div>
-                            </td>
-                            <td className="p-6">
-                              <div className="flex flex-col gap-1">
-                                <span className="text-sm text-gray-900 font-medium">{item.quota} / {item.seat_type}</span>
-                                <span className="text-xs text-gray-500">{item.gender}</span>
-                              </div>
-                            </td>
-                            <td className="p-6">
-                              <div className="text-lg font-bold text-gray-900">{item.closing_rank}</div>
-                              <div className="text-xs text-gray-400">Opening: {item.opening_rank}</div>
-                            </td>
-                            <td className="p-6 text-right">
-                               <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-semibold border ${prob.color}`}>
-                                {prob.label}
-                               </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  </div>
-                  {searched && filteredResults.length > visibleCount && (
-                    <div className="p-6 text-center border-t border-gray-100">
-                      <button onClick={() => setVisibleCount(c => c + 15)} className="text-primary font-bold hover:text-primary-dark transition-colors text-sm flex items-center justify-center gap-1 mx-auto">
-                        Load More Results ({filteredResults.length - visibleCount} left) <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
+                              <span className={`text-xs font-semibold whitespace-nowrap ${textColor}`}>
+                                {row.probabilityLabel} ({row.probability}%)
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               )}
+            </div>
+
+            {searched && filteredResults.length > visibleCount && (
+              <div className="px-6 py-4 border-t border-slate-100 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 12)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-dark"
+                >
+                  Load More Results ({filteredResults.length - visibleCount} remaining)
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
